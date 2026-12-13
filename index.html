@@ -1,0 +1,2931 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <meta name="theme-color" content="#11100b">
+  <title>THE BACKDOOMS — No Way Out</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      font-family: "Arial Narrow", "Helvetica Neue", Arial, sans-serif;
+      background: #11100b;
+      color: #f0e9ce;
+      font-synthesis: none;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      overflow: hidden;
+      background: #11100b;
+    }
+
+    body { position: relative; }
+
+    #view {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      background: #15140f;
+      cursor: crosshair;
+    }
+
+    .grain, .vignette {
+      position: absolute;
+      z-index: 1;
+      inset: 0;
+      pointer-events: none;
+    }
+
+    .grain {
+      opacity: .09;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.92' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.7'/%3E%3C/svg%3E");
+      background-size: 180px 180px;
+      mix-blend-mode: soft-light;
+    }
+
+    .vignette {
+      background: radial-gradient(ellipse at center, transparent 26%, #05050355 66%, #050503dc 120%);
+    }
+
+    #hud {
+      position: absolute;
+      z-index: 2;
+      inset: 0;
+      display: none;
+      pointer-events: none;
+      text-shadow: 0 2px 6px #000;
+    }
+
+    #topline {
+      position: absolute;
+      top: max(22px, env(safe-area-inset-top));
+      left: max(24px, env(safe-area-inset-left));
+      right: max(24px, env(safe-area-inset-right));
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 20px;
+    }
+
+    .brand {
+      color: #e8dfb8;
+      font-size: 12px;
+      font-weight: 900;
+      letter-spacing: .24em;
+      text-transform: uppercase;
+      opacity: .8;
+    }
+
+    .date-stamp {
+      margin-top: 6px;
+      color: #b7ad8b;
+      font-size: 9px;
+      letter-spacing: .2em;
+      text-transform: uppercase;
+      opacity: .72;
+    }
+
+    .objective {
+      max-width: 290px;
+      color: #eee7cd;
+      font-size: 12px;
+      line-height: 1.65;
+      letter-spacing: .06em;
+      text-align: right;
+      text-transform: uppercase;
+    }
+
+    .objective strong { color: #e3c36a; }
+
+    #prompt {
+      position: absolute;
+      left: 50%;
+      bottom: 17%;
+      transform: translateX(-50%);
+      max-width: min(90vw, 520px);
+      color: #f4edda;
+      font-size: 13px;
+      line-height: 1.5;
+      letter-spacing: .12em;
+      text-align: center;
+      text-transform: uppercase;
+      opacity: 0;
+      transition: opacity .18s ease;
+    }
+
+    #prompt.visible { opacity: 1; }
+
+    #crosshair {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 5px;
+      height: 5px;
+      border: 1px solid #fff9;
+      border-radius: 50%;
+      transform: translate(-50%, -50%);
+      box-shadow: 0 0 8px #000;
+    }
+
+    #bottomline {
+      position: absolute;
+      right: max(24px, env(safe-area-inset-right));
+      bottom: max(22px, env(safe-area-inset-bottom));
+      display: flex;
+      align-items: flex-end;
+      gap: 12px;
+    }
+
+    #battery {
+      width: 106px;
+      height: 4px;
+      overflow: hidden;
+      background: #f4edda30;
+    }
+
+    #batteryFill {
+      width: 100%;
+      height: 100%;
+      background: #eadb9d;
+      transition: width .2s linear;
+    }
+
+    .battery-label {
+      color: #e8dfb8aa;
+      font-size: 9px;
+      letter-spacing: .15em;
+      text-transform: uppercase;
+    }
+
+    #vitals {
+      position: absolute;
+      bottom: max(22px, env(safe-area-inset-bottom));
+      left: max(24px, env(safe-area-inset-left));
+      width: 160px;
+      display: grid;
+      gap: 8px;
+    }
+
+    #minimapWrap {
+      position: absolute;
+      top: max(72px, calc(env(safe-area-inset-top) + 56px));
+      left: max(24px, env(safe-area-inset-left));
+      width: 154px;
+      padding: 5px;
+      border: 1px solid #e8dfb82b;
+      background: #080906a8;
+      box-shadow: 0 4px 20px #0007;
+      opacity: .8;
+    }
+
+    #minimapWrap.minimap-hidden { display: none; }
+
+    #minimap {
+      width: 100%;
+      height: auto;
+      display: block;
+      image-rendering: pixelated;
+    }
+
+    .map-label {
+      padding: 3px 2px 0;
+      color: #e8dfb889;
+      font-size: 8px;
+      letter-spacing: .16em;
+      text-transform: uppercase;
+    }
+
+    .meter-row {
+      display: grid;
+      grid-template-columns: 48px 1fr;
+      align-items: center;
+      gap: 9px;
+      color: #e8dfb8aa;
+      font-size: 9px;
+      letter-spacing: .13em;
+      text-transform: uppercase;
+    }
+
+    .meter {
+      height: 4px;
+      overflow: hidden;
+      background: #f4edda30;
+    }
+
+    .meter-fill {
+      width: 100%;
+      height: 100%;
+      background: #b85243;
+      transition: width .15s linear;
+    }
+
+    #staminaFill { background: #d7c27d; }
+
+    #levelSelectPanel {
+      position: absolute;
+      z-index: 6;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      padding: 24px;
+      background: #070705e8;
+      backdrop-filter: blur(8px);
+    }
+
+    #levelSelectPanel.hidden { display: none; }
+
+    .level-card {
+      width: min(100%, 720px);
+      max-height: min(84vh, 760px);
+      padding: clamp(20px, 4vw, 34px);
+      overflow: auto;
+      border: 1px solid #d6bd7855;
+      background: #15140fee;
+    }
+
+    .level-card h2 {
+      margin: 0;
+      color: #f1e7c7;
+      font: 400 clamp(32px, 6vw, 48px) Georgia, "Times New Roman", serif;
+      letter-spacing: -.05em;
+    }
+
+    .level-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 8px;
+      margin: 22px 0;
+    }
+
+    .level-button {
+      min-height: 48px;
+      border: 1px solid #ffffff24;
+      color: #c9c0a2;
+      background: #ffffff08;
+      font: inherit;
+      font-size: 12px;
+      cursor: pointer;
+    }
+
+    .level-button.unlocked { border-color: #d6bd7866; color: #f1e7c7; }
+    .level-button.current { color: #14130e; background: #d6bd78; }
+    .level-button:disabled { opacity: .35; cursor: not-allowed; }
+
+    .jumpscare {
+      position: absolute;
+      z-index: 8;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      overflow: hidden;
+      background: radial-gradient(ellipse at center, #a20d08 0%, #390805 35%, #050403 78%);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity .08s linear;
+    }
+
+    .jumpscare.active { opacity: .96; }
+
+    .scare-face {
+      width: min(82vw, 680px);
+      max-height: 96vh;
+      aspect-ratio: .667;
+      position: relative;
+      background: transparent;
+      filter: drop-shadow(0 0 50px #000);
+      transform: scale(.2) rotate(-8deg);
+    }
+
+    .jumpscare.active .scare-face { animation: lunge .52s cubic-bezier(.16,.85,.25,1) both; }
+
+    .scare-eyes {
+      position: absolute;
+      top: 36%;
+      left: 18%;
+      right: 18%;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .scare-eyes i {
+      width: 23%;
+      aspect-ratio: 1.4;
+      border-radius: 50%;
+      background: #ffdf9a;
+      box-shadow: 0 0 28px 12px #fb301b;
+    }
+
+    .scare-mouth {
+      position: absolute;
+      left: 30%;
+      right: 30%;
+      bottom: 17%;
+      height: 28%;
+      border-radius: 50% 50% 42% 42%;
+      background: repeating-linear-gradient(180deg, #eee4c5 0 9%, #17100f 10% 18%);
+      box-shadow: 0 0 22px #ff321f88;
+    }
+
+    #scareSprite {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      filter: contrast(1.25) saturate(.72);
+    }
+
+    .scare-face .scare-eyes,
+    .scare-face .scare-mouth,
+    .scare-face .scare-arm { display: none; }
+
+    .scare-face[data-form="listener"] {
+      width: min(94vw, 760px);
+      border-radius: 46% 46% 28% 28%;
+      background: radial-gradient(ellipse at 50% 45%, #20221e 0 16%, #070909 64%);
+    }
+
+    .scare-face[data-form="runner"] { filter: contrast(1.45) brightness(.78); }
+
+    .scare-face[data-form="shade"] .scare-eyes i {
+      width: 10%;
+      background: #d7ddc9;
+      box-shadow: 0 0 48px 23px #dce8c9;
+    }
+
+    .scare-arm {
+      position: absolute;
+      top: 34%;
+      width: 31%;
+      height: 65%;
+      border-radius: 50% 50% 30% 30%;
+      background: linear-gradient(110deg, #020303, #151713 50%, #030404);
+      box-shadow: 0 0 38px #000;
+    }
+
+    .scare-arm.left { left: -13%; transform: rotate(20deg); }
+    .scare-arm.right { right: -13%; transform: rotate(-20deg); }
+
+    .scare-finger {
+      position: absolute;
+      top: 37%;
+      width: 22%;
+      height: 48%;
+      border-radius: 50% 50% 30% 30%;
+      background: linear-gradient(90deg, #080a08, #262a24 55%, #080a08);
+      transform-origin: 50% 10%;
+    }
+
+    .scare-finger::after {
+      position: absolute;
+      bottom: -34%;
+      left: 18%;
+      width: 64%;
+      height: 47%;
+      border-radius: 90% 15% 50% 15%;
+      background: linear-gradient(135deg, #d5d0bd, #55584d 58%, #10120f);
+      box-shadow: 0 0 12px #cbd0b455;
+      clip-path: polygon(0 0, 100% 0, 68% 100%, 38% 70%);
+      content: "";
+    }
+
+    .scare-finger:nth-child(1) { left: 3%; transform: rotate(14deg); }
+    .scare-finger:nth-child(2) { left: 25%; transform: rotate(6deg); }
+    .scare-finger:nth-child(3) { left: 48%; transform: rotate(-3deg); }
+    .scare-finger:nth-child(4) { left: 70%; transform: rotate(-13deg); }
+
+    @keyframes lunge {
+      0% { transform: scale(.2) rotate(-8deg); }
+      72% { transform: scale(1.16) rotate(2deg); }
+      100% { transform: scale(1) rotate(0); }
+    }
+
+    #message {
+      position: absolute;
+      top: 23%;
+      left: 50%;
+      width: min(90vw, 620px);
+      transform: translateX(-50%);
+      color: #e8c889;
+      font-size: clamp(13px, 2vw, 17px);
+      letter-spacing: .22em;
+      text-align: center;
+      text-transform: uppercase;
+      opacity: 0;
+      transition: opacity .3s ease;
+    }
+
+    #message.visible { opacity: 1; }
+
+    #overlay {
+      position: absolute;
+      z-index: 4;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      padding: 28px;
+      background: radial-gradient(ellipse at center, #17160fe8 0%, #090906f5 76%);
+      transition: opacity .7s ease, visibility .7s;
+    }
+
+    #overlay.hidden {
+      visibility: hidden;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .card {
+      width: min(100%, 620px);
+      text-align: center;
+    }
+
+    .eyebrow {
+      margin: 0 0 18px;
+      color: #c9ad66;
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: .42em;
+      text-transform: uppercase;
+    }
+
+    h1 {
+      margin: 0;
+      color: #f1e7c7;
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: clamp(44px, 9vw, 88px);
+      font-weight: 400;
+      letter-spacing: -.075em;
+      line-height: .9;
+      text-shadow: 0 0 42px #e6d3891a;
+    }
+
+    .subtitle {
+      margin: 18px 0 32px;
+      color: #c9c0a2;
+      font-size: 11px;
+      letter-spacing: .28em;
+      text-transform: uppercase;
+    }
+
+    .story {
+      width: min(100%, 430px);
+      margin: 0 auto 30px;
+      color: #b4ad97;
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 15px;
+      line-height: 1.8;
+    }
+
+    .start-button {
+      min-width: 210px;
+      min-height: 52px;
+      padding: 0 24px;
+      border: 1px solid #d6bd78a0;
+      color: #f1e7c7;
+      background: #d6bd7812;
+      font: inherit;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: .22em;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: background .2s ease, color .2s ease, transform .2s ease;
+    }
+
+    .start-button:hover {
+      color: #14130e;
+      background: #d6bd78;
+      transform: translateY(-2px);
+    }
+
+    .instructions {
+      margin: 24px 0 0;
+      color: #817c6c;
+      font-size: 10px;
+      line-height: 1.9;
+      letter-spacing: .11em;
+      text-transform: uppercase;
+    }
+
+    .modal {
+      position: absolute;
+      z-index: 5;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      padding: 24px;
+      background: #070705c9;
+      backdrop-filter: blur(7px);
+    }
+
+    .modal.hidden { display: none; }
+
+    .modal-card {
+      width: min(100%, 470px);
+      padding: 28px;
+      border: 1px solid #d6bd7855;
+      background: #15140fee;
+      box-shadow: 0 20px 70px #000b;
+    }
+
+    .modal-card h2 {
+      margin: 0 0 8px;
+      color: #f1e7c7;
+      font: 400 clamp(30px, 6vw, 44px) Georgia, "Times New Roman", serif;
+      letter-spacing: -.05em;
+    }
+
+    .modal-copy {
+      margin: 0 0 20px;
+      color: #a9a28d;
+      font-size: 12px;
+      line-height: 1.6;
+    }
+
+    .inventory-items {
+      display: grid;
+      gap: 9px;
+      margin-bottom: 20px;
+    }
+
+    .inventory-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      min-height: 58px;
+      padding: 11px 14px;
+      border: 1px solid #ffffff24;
+      color: #ece5cf;
+      background: #ffffff08;
+      font: inherit;
+      text-align: left;
+      cursor: pointer;
+    }
+
+    .inventory-item.selected {
+      border-color: #d6bd78c0;
+      background: #d6bd7818;
+    }
+
+    .inventory-item small {
+      display: block;
+      margin-top: 4px;
+      color: #9c957f;
+      font-size: 10px;
+    }
+
+    .inventory-count { color: #e4ce8d; font-weight: 800; }
+
+    .modal-actions { display: flex; flex-wrap: wrap; gap: 9px; }
+
+    .modal-actions button {
+      min-height: 42px;
+      padding: 0 14px;
+      border: 1px solid #d6bd7866;
+      color: #eee5c8;
+      background: #d6bd7812;
+      font: inherit;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+      cursor: pointer;
+    }
+
+    .modal-actions button:hover { background: #d6bd7830; }
+
+    .touch-controls {
+      position: absolute;
+      z-index: 3;
+      right: max(18px, env(safe-area-inset-right));
+      bottom: max(28px, env(safe-area-inset-bottom));
+      left: max(18px, env(safe-area-inset-left));
+      display: none;
+      justify-content: space-between;
+      align-items: flex-end;
+      pointer-events: none;
+    }
+
+    .touch-pad {
+      display: grid;
+      grid-template-columns: repeat(3, 48px);
+      grid-template-rows: repeat(2, 45px);
+      gap: 5px;
+    }
+
+    .touch-button {
+      display: grid;
+      place-items: center;
+      border: 1px solid #eee4bd55;
+      border-radius: 8px;
+      color: #f3ebd2;
+      background: #15140f88;
+      font-size: 14px;
+      pointer-events: auto;
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    .touch-button[data-action="forward"] { grid-column: 2; }
+    .touch-button[data-action="left"] { grid-column: 1; grid-row: 2; }
+    .touch-button[data-action="back"] { grid-column: 2; grid-row: 2; }
+    .touch-button[data-action="right"] { grid-column: 3; grid-row: 2; }
+
+    .touch-actions {
+      display: flex;
+      gap: 8px;
+      pointer-events: auto;
+    }
+
+    .touch-actions .touch-button {
+      width: 54px;
+      height: 54px;
+      border-radius: 50%;
+      font-size: 10px;
+      letter-spacing: .08em;
+    }
+
+    @media (pointer: coarse) {
+      .touch-controls { display: flex; }
+      #bottomline { bottom: max(110px, calc(env(safe-area-inset-bottom) + 100px)); }
+      #vitals { bottom: max(110px, calc(env(safe-area-inset-bottom) + 100px)); }
+      #minimapWrap { top: max(62px, calc(env(safe-area-inset-top) + 52px)); left: 16px; width: 112px; }
+      #prompt { bottom: 29%; }
+      .brand { display: none; }
+    }
+
+    @media (max-width: 520px) {
+      #topline { top: max(16px, env(safe-area-inset-top)); right: 16px; left: 16px; }
+      .objective { max-width: 230px; font-size: 10px; }
+      .instructions { font-size: 9px; }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="view" aria-label="First-person view of the Backrooms"></canvas>
+  <div class="grain"></div>
+  <div class="vignette"></div>
+
+  <section id="hud" aria-live="polite">
+    <div id="topline">
+      <div>
+        <div class="brand">Level 0 · The Backrooms</div>
+        <div class="date-stamp">08 Feb 2002</div>
+      </div>
+      <div class="objective" id="objective">Find the <strong>brass key</strong><br>Unlock the door and find the exit.</div>
+    </div>
+    <div id="crosshair"></div>
+    <div id="message"></div>
+    <div id="prompt"></div>
+    <div id="minimapWrap">
+      <canvas id="minimap" width="168" height="168" aria-label="Level minimap"></canvas>
+      <div class="map-label">Level map · M</div>
+    </div>
+    <div id="vitals">
+      <div class="meter-row">Health<div class="meter"><div class="meter-fill" id="healthFill"></div></div></div>
+      <div class="meter-row">Stamina<div class="meter"><div class="meter-fill" id="staminaFill"></div></div></div>
+    </div>
+    <div id="bottomline">
+      <div class="battery-label" id="batteryLabel">Flashlight · Cells 2</div>
+      <div id="battery"><div id="batteryFill"></div></div>
+    </div>
+  </section>
+
+  <div class="touch-controls" id="touchControls">
+    <div class="touch-pad">
+      <div class="touch-button" data-action="forward">▲</div>
+      <div class="touch-button" data-action="left">◀</div>
+      <div class="touch-button" data-action="back">▼</div>
+      <div class="touch-button" data-action="right">▶</div>
+    </div>
+    <div class="touch-actions">
+      <div class="touch-button" data-action="run">RUN</div>
+      <div class="touch-button" data-action="interact">USE</div>
+      <div class="touch-button" data-action="light">LIGHT</div>
+      <div class="touch-button" data-action="item">ITEM</div>
+      <div class="touch-button" data-action="jump">JUMP</div>
+      <div class="touch-button" data-action="crouch">SNEAK</div>
+    </div>
+  </div>
+
+  <section class="modal hidden" id="inventoryPanel" aria-label="Inventory">
+    <div class="modal-card">
+      <p class="eyebrow">What you managed to bring back</p>
+      <h2>Inventory</h2>
+      <p class="modal-copy">Select an item, then use it with the left mouse button. Keys unlock the marked door when you are nearby.</p>
+      <div class="inventory-items">
+        <button class="inventory-item selected" type="button" data-item="cell">
+          <span>Flashlight cell<small>Use anywhere to refill your light.</small></span>
+          <span class="inventory-count" id="cellCount">2</span>
+        </button>
+        <button class="inventory-item" type="button" data-item="key">
+          <span>Brass key<small>Unlock this level's locked door.</small></span>
+          <span class="inventory-count" id="keyCount">0</span>
+        </button>
+      </div>
+      <div class="modal-actions">
+        <button id="closeInventory" type="button">Back to game · Tab</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="modal hidden" id="pausePanel" aria-label="Pause menu">
+    <div class="modal-card">
+      <p class="eyebrow">The hum is still there</p>
+      <h2>Paused</h2>
+      <p class="modal-copy">Take a breath. It won't wait forever.</p>
+      <div class="modal-actions">
+        <button id="resumeButton" type="button">Resume · Esc</button>
+        <button id="menuButton" type="button">Main menu</button>
+        <button id="restartButton" type="button">Restart</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="levelSelectPanel" class="hidden" aria-label="Level select">
+    <div class="level-card">
+      <p class="eyebrow">Fifty places to get lost</p>
+      <h2>Level select</h2>
+      <p class="modal-copy" id="levelProgress">Choose an unlocked level.</p>
+      <div class="level-grid" id="levelGrid"></div>
+      <div class="modal-actions">
+        <button id="closeLevelSelect" type="button">Back to menu</button>
+      </div>
+    </div>
+  </section>
+
+  <div class="jumpscare" id="jumpscare" aria-hidden="true">
+    <div class="scare-face" id="scareFace">
+      <img id="scareSprite" alt="">
+    </div>
+  </div>
+
+  <div id="overlay">
+    <div class="card">
+      <p class="eyebrow">A place you were never meant to find</p>
+      <h1 id="title">THE<br>BACKDOOMS</h1>
+      <p class="subtitle" id="subtitle">No signal. No way out.</p>
+      <p class="story" id="story">The walls keep going. The lights keep buzzing. Somewhere in this place, a way out is waiting — but something else is looking for you.</p>
+      <button class="start-button" id="startButton" type="button">Enter the backrooms</button>
+      <button class="start-button" id="levelSelectButton" type="button" style="margin-top:10px">Level select</button>
+      <p class="instructions" id="instructions">W A S D or arrow keys move &nbsp;·&nbsp; Mouse look all around<br>Shift sprint &nbsp;·&nbsp; Space jump &nbsp;·&nbsp; C sneak &nbsp;·&nbsp; Shift+C slide<br>E interact &nbsp;·&nbsp; F flashlight &nbsp;·&nbsp; R reload<br>Tab inventory &nbsp;·&nbsp; M map &nbsp;·&nbsp; Esc menu<br>Left click use item</p>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      "use strict";
+
+      let map = [
+        "###################",
+        "#....#.....#......#",
+        "#.##.#.###.#.###..#",
+        "#....##...##...#..#",
+        "###.####.#.##.#.#.#",
+        "#...#....#....#...#",
+        "#.#.#.####.##.###.#",
+        "#.#....#...#....#.#",
+        "#.####.#.#.####.#.#",
+        "#......#.#......#.#",
+        "#.######.######.#.#",
+        "#...............#.#",
+        "#.#.#####.#######.#",
+        "#.#.....#.......#.#",
+        "#.#####.#.#####.#.#",
+        "#.....#...#...#...#",
+        "###.#.#####.#.####.#",
+        "#...#.............#",
+        "###################"
+      ];
+      let currentTheme;
+      let wallTexture = null;
+      let bloodTexture = null;
+      let doorTexture = null;
+      let ceilingTexture = null;
+      let bloodWallCells = new Set();
+      let monsterSprites = [];
+      const dustParticles = [];
+
+      const canvas = document.querySelector("#view");
+      const ctx = canvas.getContext("2d", { alpha: false });
+      const overlay = document.querySelector("#overlay");
+      const startButton = document.querySelector("#startButton");
+      const hud = document.querySelector("#hud");
+      const prompt = document.querySelector("#prompt");
+      const message = document.querySelector("#message");
+      const objective = document.querySelector("#objective");
+      const batteryFill = document.querySelector("#batteryFill");
+      const batteryLabel = document.querySelector("#batteryLabel");
+      const healthFill = document.querySelector("#healthFill");
+      const staminaFill = document.querySelector("#staminaFill");
+      const minimap = document.querySelector("#minimap");
+      const minimapCtx = minimap.getContext("2d");
+      const minimapWrap = document.querySelector("#minimapWrap");
+      const title = document.querySelector("#title");
+      const subtitle = document.querySelector("#subtitle");
+      const story = document.querySelector("#story");
+      const instructions = document.querySelector("#instructions");
+      const inventoryPanel = document.querySelector("#inventoryPanel");
+      const pausePanel = document.querySelector("#pausePanel");
+      const cellCount = document.querySelector("#cellCount");
+      const keyCountLabel = document.querySelector("#keyCount");
+      const inventoryItems = [...document.querySelectorAll(".inventory-item")];
+      const levelSelectPanel = document.querySelector("#levelSelectPanel");
+      const levelGrid = document.querySelector("#levelGrid");
+      const levelProgress = document.querySelector("#levelProgress");
+      const jumpscare = document.querySelector("#jumpscare");
+      const scareFace = document.querySelector("#scareFace");
+      const scareSprite = document.querySelector("#scareSprite");
+
+      const player = { x: 1.5, y: 1.5, angle: 0, radius: 0.19 };
+      let startPosition = { x: 1.5, y: 1.5, angle: 0 };
+      let levelKey = { x: 4.5, y: 1.5, found: false };
+      let exit = { x: 16.8, y: 17.4 };
+      let doors = [];
+      let monsters = [];
+      let medkits = [];
+      let bloodFootprints = [];
+      let currentLevel = 0;
+      let unlockedLevel = 1;
+      let keyItems = 0;
+      let worldSeed = Math.floor(Math.random() * 0x7fffffff);
+      const keys = new Set();
+      const held = new Set();
+      const fov = Math.PI / 3;
+      const depthBuffer = [];
+      const maxRenderWidth = 3840;
+
+      let running = false;
+      let flashlight = true;
+      let battery = 100;
+      let lastTime = 0;
+      let elapsed = 0;
+      let messageTimer = 0;
+      let audioContext = null;
+      let ambientGain = null;
+      let musicBus = null;
+      let nextMusicAt = 0;
+      let heartbeatTimer = 0;
+      let ending = false;
+      let touchLook = null;
+      let yawTarget = player.angle;
+      let pitch = 0;
+      let pitchTarget = 0;
+      const maxLookPitch = 1.38;
+      let lastMouseX = null;
+      let lastMouseY = null;
+      let bobPhase = 0;
+      let bobAmount = 0;
+      let batteryCells = 2;
+      let selectedItem = "cell";
+      let inventoryOpen = false;
+      let paused = false;
+      let jumpHeight = 0;
+      let jumpVelocity = 0;
+      let slideTimer = 0;
+      let health = 100;
+      let stamina = 100;
+      let scareCooldown = 0;
+      let noiseTimer = 0;
+      let noiseOrigin = { x: 1.5, y: 1.5 };
+      let noiseCooldown = 0;
+      let saveTimer = 0;
+      let crouchToggled = false;
+      let nextScareTime = 18;
+      let saveData = { unlockedLevel: 1, currentLevel: 1, worldSeed };
+
+      function resize() {
+        const ratio = Math.min(
+          window.devicePixelRatio || 1,
+          maxRenderWidth / window.innerWidth,
+          2160 / window.innerHeight
+        );
+        canvas.width = Math.max(640, Math.floor(window.innerWidth * ratio));
+        canvas.height = Math.max(360, Math.floor(window.innerHeight * ratio));
+        ctx.imageSmoothingEnabled = true;
+      }
+
+      window.addEventListener("resize", resize);
+      resize();
+
+      const monsterTypes = [
+        { name: "The Stalker", speed: 1.2, sight: 10, hearing: 8, lightResponse: 0, color: "#090807", eyes: "#d8c789", damage: 18 },
+        { name: "The Runner", speed: 1.95, sight: 7, hearing: 13, lightResponse: 4, color: "#170b0a", eyes: "#ef573f", damage: 12 },
+        { name: "The Listener", speed: 0.95, sight: 6, hearing: 20, lightResponse: 0, color: "#080d0c", eyes: "#9bd5bb", damage: 24 },
+        { name: "The Wailer", speed: 1.45, sight: 8, hearing: 15, lightResponse: 3, color: "#0b090f", eyes: "#bd9bfa", damage: 16 }
+      ];
+      const themes = [
+        { name: "Yellow Halls", wall: [166, 151, 91], ceiling: "#25241b", floor: "#4a4430", fog: [71, 65, 45], light: "#ffedaa" },
+        { name: "Flooded Service Wing", wall: [109, 133, 121], ceiling: "#17221e", floor: "#283a34", fog: [34, 52, 48], light: "#b4e7d0" },
+        { name: "Rusted Ward", wall: [157, 111, 83], ceiling: "#251814", floor: "#493027", fog: [65, 39, 31], light: "#ffd1a0" },
+        { name: "Cold Storage", wall: [112, 137, 158], ceiling: "#151d29", floor: "#283747", fog: [34, 48, 65], light: "#bedfff" },
+        { name: "Mold Garden", wall: [113, 143, 85], ceiling: "#172014", floor: "#303c25", fog: [38, 53, 29], light: "#dcf2a0" }
+      ];
+      currentTheme = themes[0];
+      const saveKey = "the-backdooms-save-v2";
+
+      function readSave() {
+        try {
+          const parsed = JSON.parse(localStorage.getItem(saveKey) || "null");
+          if (parsed && Number.isInteger(parsed.unlockedLevel) && Number.isInteger(parsed.currentLevel)) {
+            saveData = {
+              unlockedLevel: Math.max(1, Math.min(50, parsed.unlockedLevel)),
+              currentLevel: Math.max(1, Math.min(50, parsed.currentLevel)),
+              worldSeed: Number.isInteger(parsed.worldSeed) ? parsed.worldSeed : worldSeed
+            };
+            worldSeed = saveData.worldSeed;
+            unlockedLevel = saveData.unlockedLevel;
+            currentLevel = Math.min(saveData.currentLevel - 1, unlockedLevel - 1);
+          }
+        } catch (error) {
+          console.warn("Could not read the Backdooms save.", error);
+        }
+      }
+
+      function writeSave(includeCheckpoint = true) {
+        saveData = {
+          unlockedLevel,
+          currentLevel: currentLevel + 1,
+          worldSeed,
+          checkpoint: includeCheckpoint ? {
+            level: currentLevel + 1,
+            x: player.x,
+            y: player.y,
+            angle: player.angle,
+            health,
+            stamina,
+            battery,
+            batteryCells,
+            keyFound: levelKey.found,
+            keyItems,
+            doorLocked: doors[0]?.locked ?? true,
+            medkits: medkits.map((medkit) => medkit.found)
+          } : null
+        };
+        try {
+          localStorage.setItem(saveKey, JSON.stringify(saveData));
+        } catch (error) {
+          console.warn("Could not save Backdooms progress.", error);
+        }
+      }
+
+      function seededRandom(seed) {
+        let value = seed >>> 0;
+        return () => {
+          value += 0x6D2B79F5;
+          let t = value;
+          t = Math.imul(t ^ (t >>> 15), t | 1);
+          t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+          return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
+      }
+
+      function createLevelTextures() {
+        const makeCanvas = () => {
+          const texture = document.createElement("canvas");
+          texture.width = 512;
+          texture.height = 512;
+          return texture;
+        };
+        const textureRandom = seededRandom(worldSeed + (currentLevel + 1) * 991);
+        const wall = makeCanvas();
+        const wallCtx = wall.getContext("2d");
+        const [red, green, blue] = currentTheme.wall;
+        wallCtx.fillStyle = `rgb(${red},${green},${blue})`;
+        wallCtx.fillRect(0, 0, 512, 512);
+
+        if (currentLevel % themes.length === 0) {
+          for (let x = 0; x < 512; x += 64) {
+            wallCtx.fillStyle = x % 128 === 0 ? "rgba(36,43,21,.14)" : "rgba(255,235,152,.06)";
+            wallCtx.fillRect(x, 0, 26, 512);
+            for (let y = 16; y < 512; y += 84) {
+              wallCtx.fillStyle = "rgba(48,55,29,.28)";
+              wallCtx.beginPath();
+              wallCtx.moveTo(x + 32, y);
+              wallCtx.lineTo(x + 43, y + 13);
+              wallCtx.lineTo(x + 36, y + 13);
+              wallCtx.lineTo(x + 36, y + 28);
+              wallCtx.lineTo(x + 28, y + 28);
+              wallCtx.lineTo(x + 28, y + 13);
+              wallCtx.lineTo(x + 21, y + 13);
+              wallCtx.closePath();
+              wallCtx.fill();
+            }
+          }
+        } else {
+          wallCtx.fillStyle = "rgba(8,9,10,.18)";
+          for (let y = 0; y < 512; y += 96) wallCtx.fillRect(0, y, 512, 5);
+          for (let x = 0; x < 512; x += 128) wallCtx.fillRect(x, 0, 4, 512);
+          wallCtx.fillStyle = "rgba(12,13,12,.32)";
+          wallCtx.fillRect(0, 330, 512, 12);
+          for (let x = 0; x < 512; x += 64) {
+            wallCtx.fillStyle = "rgba(8,10,10,.16)";
+            wallCtx.fillRect(x, 344, 3, 168);
+            wallCtx.fillRect(x + 32, 428, 32, 3);
+          }
+        }
+
+        for (let index = 0; index < 1300; index += 1) {
+          const x = textureRandom() * 512;
+          const y = textureRandom() * 512;
+          const radius = 0.4 + textureRandom() * 9;
+          wallCtx.fillStyle = textureRandom() > 0.48
+            ? `rgba(15,12,8,${0.015 + textureRandom() * 0.09})`
+            : `rgba(255,242,211,${0.01 + textureRandom() * 0.065})`;
+          wallCtx.beginPath();
+          wallCtx.ellipse(x, y, radius, radius * (1 + textureRandom() * 2.2), textureRandom(), 0, Math.PI * 2);
+          wallCtx.fill();
+        }
+
+        wallTexture = wall;
+        const blood = makeCanvas();
+        const bloodCtx = blood.getContext("2d");
+        bloodCtx.drawImage(wall, 0, 0);
+        const smear = bloodCtx.createLinearGradient(64, 180, 350, 390);
+        smear.addColorStop(0, "rgba(47,5,8,0)");
+        smear.addColorStop(0.32, "rgba(86,10,12,.88)");
+        smear.addColorStop(0.68, "rgba(107,15,13,.8)");
+        smear.addColorStop(1, "rgba(38,5,7,0)");
+        bloodCtx.strokeStyle = smear;
+        bloodCtx.lineCap = "round";
+        bloodCtx.lineWidth = 36;
+        bloodCtx.beginPath();
+        bloodCtx.moveTo(38, 170);
+        bloodCtx.bezierCurveTo(155, 150, 82, 323, 282, 346);
+        bloodCtx.stroke();
+        bloodCtx.lineWidth = 17;
+        bloodCtx.beginPath();
+        bloodCtx.moveTo(188, 322);
+        bloodCtx.lineTo(176, 506);
+        bloodCtx.moveTo(253, 339);
+        bloodCtx.lineTo(269, 478);
+        bloodCtx.moveTo(293, 334);
+        bloodCtx.lineTo(312, 425);
+        bloodCtx.stroke();
+        for (let index = 0; index < 260; index += 1) {
+          const x = 28 + textureRandom() * 320;
+          const y = 125 + textureRandom() * 285;
+          bloodCtx.fillStyle = `rgba(${30 + Math.floor(textureRandom() * 70)},${3 + Math.floor(textureRandom() * 16)},${5 + Math.floor(textureRandom() * 14)},${0.08 + textureRandom() * 0.28})`;
+          bloodCtx.beginPath();
+          bloodCtx.arc(x, y, 0.7 + textureRandom() * 5, 0, Math.PI * 2);
+          bloodCtx.fill();
+        }
+        bloodCtx.save();
+        bloodCtx.translate(92, 178);
+        bloodCtx.rotate(-0.2);
+        bloodCtx.font = "900 29px Arial Narrow, Arial, sans-serif";
+        bloodCtx.fillStyle = "rgba(89,9,10,.56)";
+        bloodCtx.shadowColor = "rgba(36,4,5,.65)";
+        bloodCtx.shadowBlur = 7;
+        bloodCtx.fillText("DON'T LOOK BACK", 0, 0);
+        bloodCtx.restore();
+        bloodTexture = blood;
+
+        const door = makeCanvas();
+        const doorCtx = door.getContext("2d");
+        const wood = doorCtx.createLinearGradient(0, 0, 512, 0);
+        wood.addColorStop(0, "#17130f");
+        wood.addColorStop(0.45, "#49382d");
+        wood.addColorStop(1, "#211a16");
+        doorCtx.fillStyle = wood;
+        doorCtx.fillRect(0, 0, 512, 512);
+        for (let x = 25; x < 512; x += 95) {
+          doorCtx.fillStyle = "rgba(0,0,0,.24)";
+          doorCtx.fillRect(x, 0, 4, 512);
+          doorCtx.strokeStyle = "rgba(180,137,94,.12)";
+          doorCtx.lineWidth = 2;
+          doorCtx.strokeRect(x + 8, 24, 72, 462);
+        }
+        doorCtx.strokeStyle = "rgba(100,9,8,.95)";
+        doorCtx.lineWidth = 12;
+        doorCtx.lineCap = "round";
+        for (let claw = 0; claw < 4; claw += 1) {
+          const x = 160 + claw * 48;
+          doorCtx.beginPath();
+          doorCtx.moveTo(x + 48, 80);
+          doorCtx.lineTo(x - 15, 265 + claw * 7);
+          doorCtx.lineTo(x - 39, 348);
+          doorCtx.stroke();
+          doorCtx.strokeStyle = "rgba(42,5,6,.86)";
+          doorCtx.lineWidth = 4;
+          doorCtx.beginPath();
+          doorCtx.moveTo(x + 49, 80);
+          doorCtx.lineTo(x - 14, 265 + claw * 7);
+          doorCtx.stroke();
+          doorCtx.strokeStyle = "rgba(100,9,8,.95)";
+          doorCtx.lineWidth = 12;
+        }
+        doorTexture = door;
+
+        const ceiling = makeCanvas();
+        const ceilingCtx = ceiling.getContext("2d");
+        ceilingCtx.fillStyle = currentTheme.ceiling;
+        ceilingCtx.fillRect(0, 0, 512, 512);
+        ceilingCtx.strokeStyle = "rgba(220,218,191,.16)";
+        ceilingCtx.lineWidth = 3;
+        for (let x = 0; x <= 512; x += 128) {
+          ceilingCtx.beginPath();
+          ceilingCtx.moveTo(x, 0);
+          ceilingCtx.lineTo(x, 512);
+          ceilingCtx.stroke();
+        }
+        for (let y = 0; y <= 512; y += 96) {
+          ceilingCtx.beginPath();
+          ceilingCtx.moveTo(0, y);
+          ceilingCtx.lineTo(512, y);
+          ceilingCtx.stroke();
+        }
+        ceilingCtx.fillStyle = currentTheme.light;
+        ceilingCtx.shadowColor = currentTheme.light;
+        ceilingCtx.shadowBlur = 34;
+        ceilingCtx.fillRect(178, 18, 156, 20);
+        ceilingCtx.shadowBlur = 0;
+        ceilingTexture = ceiling;
+      }
+
+      function createMonsterSprites() {
+        const runFrameCount = 4;
+        monsterSprites = monsterTypes.map((species, type) =>
+          Array.from({ length: runFrameCount }, (_, frame) => {
+          const phase = frame / runFrameCount * Math.PI * 2;
+          const stride = Math.sin(phase);
+          const sprite = document.createElement("canvas");
+          sprite.width = 512;
+          sprite.height = type === 0 ? 896 : 768;
+          const creature = sprite.getContext("2d");
+          creature.translate(0, Math.max(0, stride) * 7);
+          if (type === 0) creature.scale(1, 1.08);
+          const random = seededRandom(worldSeed + (type + 1) * 31337);
+          const narrow = type === 1 ? 0.78 : type === 2 ? 1.08 : 1;
+          const limbColor = creature.createLinearGradient(90, 150, 425, 690);
+          limbColor.addColorStop(0, "#0b0b09");
+          limbColor.addColorStop(0.32, type === 3 ? "#37312a" : "#292821");
+          limbColor.addColorStop(0.56, "#0e0e0b");
+          limbColor.addColorStop(1, "#020303");
+
+          function drawLimb(points, width) {
+            creature.lineCap = "round";
+            creature.lineJoin = "round";
+            creature.strokeStyle = "#050605";
+            creature.lineWidth = width * 1.45;
+            creature.beginPath();
+            creature.moveTo(points[0][0], points[0][1]);
+            for (let index = 1; index < points.length; index += 1) {
+              const point = points[index];
+              creature.quadraticCurveTo(point[0] - 12, point[1] - 5, point[0], point[1]);
+            }
+            creature.stroke();
+            creature.strokeStyle = limbColor;
+            creature.lineWidth = width;
+            creature.beginPath();
+            creature.moveTo(points[0][0], points[0][1]);
+            for (let index = 1; index < points.length; index += 1) {
+              const point = points[index];
+              creature.quadraticCurveTo(point[0] - 12, point[1] - 5, point[0], point[1]);
+            }
+            creature.stroke();
+            creature.strokeStyle = "rgba(181,161,125,.22)";
+            creature.lineWidth = Math.max(2, width * 0.08);
+            creature.beginPath();
+            creature.moveTo(points[0][0] - width * 0.2, points[0][1]);
+            for (let index = 1; index < points.length; index += 1) {
+              creature.lineTo(points[index][0] - width * 0.2, points[index][1] - 3);
+            }
+            creature.stroke();
+          }
+
+          function drawHand(x, y, direction) {
+            creature.fillStyle = "#12120f";
+            creature.beginPath();
+            creature.ellipse(x, y, 23, 28, direction * 0.2, 0, Math.PI * 2);
+            creature.fill();
+            creature.strokeStyle = "rgba(155,139,110,.3)";
+            creature.lineWidth = 2;
+            creature.beginPath();
+            creature.ellipse(x - direction * 4, y - 5, 15, 17, direction * 0.2, Math.PI, Math.PI * 1.8);
+            creature.stroke();
+            for (let finger = 0; finger < 4; finger += 1) {
+              const startX = x + (finger - 1.5) * 10;
+              const endX = startX + direction * (10 + (finger % 2) * 5);
+              const endY = y + 34 + finger * 4;
+              drawLimb([[startX, y + 14], [endX, endY], [endX + direction * 8, endY + 27]], 6 - finger * 0.45);
+              const nailX = endX + direction * 8;
+              const nailY = endY + 24;
+              const nail = creature.createLinearGradient(nailX, nailY, nailX + direction * 11, nailY + 34);
+              nail.addColorStop(0, "#d0c5a5");
+              nail.addColorStop(0.42, "#807866");
+              nail.addColorStop(1, "#29251e");
+              creature.fillStyle = nail;
+              creature.beginPath();
+              creature.moveTo(nailX - 3, nailY);
+              creature.quadraticCurveTo(nailX + direction * 8, nailY + 10, nailX + direction * 12, nailY + 31);
+              creature.quadraticCurveTo(nailX + direction * 3, nailY + 24, nailX + direction * 3, nailY + 9);
+              creature.closePath();
+              creature.fill();
+            }
+          }
+
+          const shoulderY = type === 1 ? 264 : 245;
+          const armSwing = stride * (type === 0 ? 26 : 34);
+          const armLength = type === 0 ? 58 : 0;
+          drawLimb([[200, shoulderY], [150 - armSwing * 0.45, 335 + armLength * 0.25], [105 - armSwing, 452 + armLength * 0.6], [77 - armSwing, 585 + armLength]], type === 0 ? 25 : 30);
+          drawHand(74 - armSwing, 592 + armLength + Math.max(0, -stride) * 12, -1);
+          drawLimb([[310, shoulderY], [360 + armSwing * 0.45, 328 + armLength * 0.25], [397 + armSwing, 456 + armLength * 0.6], [425 + armSwing, 600 + armLength]], type === 0 ? 27 : 33);
+          drawHand(429 + armSwing, 604 + armLength + Math.max(0, stride) * 12, 1);
+          drawLimb([[210, 292], [133 - armSwing * 0.3, 264], [67 - armSwing * 0.5, 241], [20 - armSwing * 0.5, 253]], 22);
+
+          creature.fillStyle = "#060706";
+          creature.beginPath();
+          creature.moveTo(196, 218);
+          creature.quadraticCurveTo(248, 194, 310, 222);
+          creature.lineTo(333, 349);
+          creature.quadraticCurveTo(308, 426, 290, 506);
+          creature.lineTo(218, 508);
+          creature.quadraticCurveTo(205, 411, 178, 350);
+          creature.closePath();
+          creature.fill();
+          creature.save();
+          creature.beginPath();
+          creature.moveTo(196, 218);
+          creature.quadraticCurveTo(248, 194, 310, 222);
+          creature.lineTo(333, 349);
+          creature.quadraticCurveTo(308, 426, 290, 506);
+          creature.lineTo(218, 508);
+          creature.quadraticCurveTo(205, 411, 178, 350);
+          creature.closePath();
+          creature.clip();
+          for (let mark = 0; mark < 180; mark += 1) {
+            const x = 183 + random() * 153;
+            const y = 230 + random() * 270;
+            const radius = 2 + random() * 12;
+            creature.fillStyle = random() > 0.55
+              ? "rgba(160,139,103,.075)"
+              : "rgba(103,45,36,.12)";
+            creature.beginPath();
+            creature.ellipse(x, y, radius * 0.55, radius * 1.7, random() * Math.PI, 0, Math.PI * 2);
+            creature.fill();
+          }
+          creature.restore();
+          const ribs = creature.createLinearGradient(191, 0, 330, 0);
+          ribs.addColorStop(0, "rgba(177,160,119,0)");
+          ribs.addColorStop(0.38, "rgba(177,160,119,.16)");
+          ribs.addColorStop(0.52, "rgba(214,197,158,.38)");
+          ribs.addColorStop(1, "rgba(177,160,119,0)");
+          creature.strokeStyle = ribs;
+          creature.lineWidth = 8;
+          for (let rib = 0; rib < 5; rib += 1) {
+            creature.beginPath();
+            creature.moveTo(211, 315 + rib * 25);
+            creature.quadraticCurveTo(257, 341 + rib * 24, 305, 315 + rib * 25);
+            creature.stroke();
+          }
+          const legSwing = stride * 48;
+          const leftLegLift = Math.max(0, stride) * 24;
+          const rightLegLift = Math.max(0, -stride) * 24;
+          drawLimb([[226, 467], [205 + legSwing * 0.45, 567 - leftLegLift], [177 + legSwing, 670 - leftLegLift]], 27);
+          drawLimb([[283, 471], [314 - legSwing * 0.45, 576 - rightLegLift], [347 - legSwing, 679 - rightLegLift]], 29);
+          drawLimb([[172 + legSwing, 672 - leftLegLift], [147 + legSwing * 1.2, 704 - leftLegLift]], 18);
+          drawLimb([[344 - legSwing, 681 - rightLegLift], [376 - legSwing * 1.2, 709 - rightLegLift]], 18);
+
+          const skull = creature.createRadialGradient(230, 82, 10, 258, 133, 112);
+          skull.addColorStop(0, "#b2a681");
+          skull.addColorStop(0.34, type === 3 ? "#817968" : "#786d53");
+          skull.addColorStop(0.68, "#332f27");
+          skull.addColorStop(1, "#0b0c0a");
+          creature.fillStyle = skull;
+          creature.beginPath();
+          creature.moveTo(194, 80);
+          creature.quadraticCurveTo(192, 8, 262, 19);
+          creature.quadraticCurveTo(329, 26, 321, 99);
+          creature.lineTo(307, 169);
+          creature.quadraticCurveTo(293, 201, 269, 218);
+          creature.lineTo(230, 207);
+          creature.quadraticCurveTo(201, 182, 191, 135);
+          creature.closePath();
+          creature.fill();
+          creature.strokeStyle = "rgba(220,207,168,.19)";
+          creature.lineWidth = 3;
+          creature.beginPath();
+          creature.moveTo(198, 83);
+          creature.quadraticCurveTo(209, 39, 252, 34);
+          creature.moveTo(311, 77);
+          creature.quadraticCurveTo(306, 47, 286, 38);
+          creature.stroke();
+
+          creature.fillStyle = "#020303";
+          creature.beginPath();
+          creature.ellipse(224, 102, 29 * narrow, 38, -0.12, 0, Math.PI * 2);
+          creature.ellipse(286, 101, 28 * narrow, 39, 0.13, 0, Math.PI * 2);
+          creature.fill();
+          creature.fillStyle = species.eyes;
+          creature.globalAlpha = 0.58;
+          creature.beginPath();
+          creature.ellipse(229, 104, 3.5, 5, 0, 0, Math.PI * 2);
+          creature.ellipse(281, 103, 3.5, 5, 0, 0, Math.PI * 2);
+          creature.fill();
+          creature.globalAlpha = 1;
+          creature.fillStyle = "rgba(255,244,211,.78)";
+          creature.beginPath();
+          creature.arc(230, 102, 1.3, 0, Math.PI * 2);
+          creature.arc(282, 101, 1.1, 0, Math.PI * 2);
+          creature.fill();
+
+          creature.strokeStyle = "rgba(23,20,16,.9)";
+          creature.lineWidth = 13;
+          creature.lineCap = "round";
+          creature.beginPath();
+          creature.moveTo(194, 76);
+          creature.quadraticCurveTo(224, 52, 251, 75);
+          creature.moveTo(260, 74);
+          creature.quadraticCurveTo(292, 49, 317, 78);
+          creature.stroke();
+
+          creature.fillStyle = "#080908";
+          creature.beginPath();
+          creature.moveTo(252, 120);
+          creature.lineTo(237, 151);
+          creature.lineTo(259, 159);
+          creature.lineTo(274, 147);
+          creature.closePath();
+          creature.fill();
+          const mouth = creature.createLinearGradient(0, 158, 0, 235);
+          mouth.addColorStop(0, "#060605");
+          mouth.addColorStop(0.6, "#140b09");
+          mouth.addColorStop(1, "#030303");
+          creature.fillStyle = mouth;
+          creature.beginPath();
+          creature.ellipse(256, 186, 31, type === 3 ? 53 : 39, -0.04, 0, Math.PI * 2);
+          creature.fill();
+          creature.strokeStyle = "rgba(127,39,29,.55)";
+          creature.lineWidth = 5;
+          creature.beginPath();
+          creature.ellipse(256, 186, 33, type === 3 ? 54 : 40, -0.04, 0, Math.PI * 2);
+          creature.stroke();
+          creature.fillStyle = "#d1c5a7";
+          for (let tooth = 0; tooth < 7; tooth += 1) {
+            const toothX = 232 + tooth * 8;
+            const length = 13 + random() * 12;
+            creature.beginPath();
+            creature.moveTo(toothX, 159);
+            creature.lineTo(toothX + 3 + random() * 3, 159 + length);
+            creature.lineTo(toothX + 8, 158);
+            creature.closePath();
+            creature.fill();
+          }
+
+          creature.strokeStyle = "rgba(28,24,18,.84)";
+          creature.lineWidth = 3;
+          creature.beginPath();
+          creature.moveTo(207, 53);
+          creature.lineTo(227, 70);
+          creature.lineTo(220, 82);
+          creature.moveTo(303, 49);
+          creature.lineTo(289, 68);
+          creature.lineTo(300, 78);
+          creature.moveTo(241, 193);
+          creature.lineTo(236, 212);
+          creature.moveTo(205, 119);
+          creature.lineTo(216, 138);
+          creature.lineTo(211, 155);
+          creature.moveTo(306, 113);
+          creature.lineTo(296, 135);
+          creature.lineTo(301, 148);
+          creature.stroke();
+
+          for (let speck = 0; speck < 700; speck += 1) {
+            const x = 170 + random() * 180;
+            const y = 25 + random() * 220;
+            creature.fillStyle = random() > 0.5 ? "rgba(222,207,166,.14)" : "rgba(6,7,6,.22)";
+            creature.beginPath();
+            creature.arc(x, y, 0.5 + random() * 2.8, 0, Math.PI * 2);
+            creature.fill();
+          }
+          if (type === 0) {
+            const blankHead = creature.createRadialGradient(224, 83, 8, 255, 126, 118);
+            blankHead.addColorStop(0, "#11151a");
+            blankHead.addColorStop(0.42, "#07090d");
+            blankHead.addColorStop(0.82, "#020305");
+            blankHead.addColorStop(1, "#000102");
+            creature.fillStyle = blankHead;
+            creature.beginPath();
+            creature.moveTo(187, 83);
+            creature.quadraticCurveTo(184, 20, 250, 13);
+            creature.quadraticCurveTo(316, 12, 327, 78);
+            creature.quadraticCurveTo(336, 145, 299, 203);
+            creature.quadraticCurveTo(270, 232, 224, 208);
+            creature.quadraticCurveTo(187, 175, 187, 83);
+            creature.closePath();
+            creature.fill();
+            creature.strokeStyle = "rgba(132,145,158,.42)";
+            creature.lineWidth = 5;
+            creature.beginPath();
+            creature.moveTo(194, 87);
+            creature.quadraticCurveTo(190, 39, 233, 25);
+            creature.moveTo(320, 71);
+            creature.quadraticCurveTo(314, 39, 294, 28);
+            creature.stroke();
+            creature.strokeStyle = "rgba(83,98,111,.18)";
+            creature.lineWidth = 3;
+            creature.beginPath();
+            creature.moveTo(207, 97);
+            creature.quadraticCurveTo(202, 139, 221, 175);
+            creature.moveTo(306, 92);
+            creature.quadraticCurveTo(305, 139, 284, 174);
+            creature.stroke();
+          }
+          return sprite;
+        })
+        );
+      }
+
+      function cellKey(x, y) { return `${x},${y}`; }
+
+      function makeLevel(levelNumber) {
+        const random = seededRandom(worldSeed + levelNumber * 104729);
+        const size = 19 + (levelNumber % 3) * 2;
+        const cells = Array.from({ length: size }, () => Array(size).fill("#"));
+        const start = { x: 1, y: 1 };
+        cells[start.y][start.x] = ".";
+        for (let x = 2; x <= 7; x += 1) cells[start.y][x] = ".";
+        const stack = [[start.x, start.y], [3, 1], [5, 1], [7, 1]];
+        const directions = [[2, 0], [-2, 0], [0, 2], [0, -2]];
+
+        while (stack.length) {
+          const [x, y] = stack[stack.length - 1];
+          const options = directions
+            .map(([dx, dy]) => [x + dx, y + dy, dx, dy])
+            .filter(([nx, ny]) => nx > 0 && ny > 0 && nx < size - 1 && ny < size - 1 && cells[ny][nx] === "#");
+          if (!options.length) {
+            stack.pop();
+            continue;
+          }
+          const [nx, ny, dx, dy] = options[Math.floor(random() * options.length)];
+          cells[y + dy / 2][x + dx / 2] = ".";
+          cells[ny][nx] = ".";
+          stack.push([nx, ny]);
+        }
+
+        const queue = [[start.x, start.y]];
+        const previous = new Map([[cellKey(start.x, start.y), null]]);
+        for (let index = 0; index < queue.length; index += 1) {
+          const [x, y] = queue[index];
+          for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+            const nx = x + dx;
+            const ny = y + dy;
+            const key = cellKey(nx, ny);
+            if (cells[ny]?.[nx] === "." && !previous.has(key)) {
+              previous.set(key, cellKey(x, y));
+              queue.push([nx, ny]);
+            }
+          }
+        }
+
+        const end = queue[queue.length - 1];
+        const path = [];
+        let cursor = cellKey(end[0], end[1]);
+        while (cursor) {
+          const [x, y] = cursor.split(",").map(Number);
+          path.unshift({ x, y });
+          cursor = previous.get(cursor);
+        }
+        const route = path.length > 10 ? path : queue.map(([x, y]) => ({ x, y }));
+        const keyIndex = Math.max(2, Math.floor(route.length * 0.23));
+        const doorIndex = Math.min(route.length - 2, Math.max(keyIndex + 2, Math.floor(route.length * 0.48)));
+        const keyCell = route[keyIndex];
+        const doorCell = route[doorIndex];
+        const exitCell = route[route.length - 1];
+        const reachableBeforeDoor = new Set([cellKey(start.x, start.y)]);
+        const accessibleQueue = [[start.x, start.y]];
+        for (let index = 0; index < accessibleQueue.length; index += 1) {
+          const [x, y] = accessibleQueue[index];
+          for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+            const nx = x + dx;
+            const ny = y + dy;
+            const key = cellKey(nx, ny);
+            if (cells[ny]?.[nx] !== "." || (nx === doorCell.x && ny === doorCell.y) || reachableBeforeDoor.has(key)) continue;
+            reachableBeforeDoor.add(key);
+            accessibleQueue.push([nx, ny]);
+          }
+        }
+        const occupied = new Set([
+          cellKey(start.x, start.y), cellKey(keyCell.x, keyCell.y),
+          cellKey(doorCell.x, doorCell.y), cellKey(exitCell.x, exitCell.y),
+          cellKey(6, 1)
+        ]);
+        const candidates = queue
+          .filter(([x, y]) => reachableBeforeDoor.has(cellKey(x, y)) && !occupied.has(cellKey(x, y)))
+          .map(([x, y]) => ({ x, y, score: random() }))
+          .sort((a, b) => b.score - a.score);
+        const monsterCount = Math.min(40, 4 + Math.floor((levelNumber - 1) * 0.75), candidates.length);
+        const types = [];
+        for (let index = 0; index < monsterCount; index += 1) {
+          const typeIndex = index === 0 ? 0 : (levelNumber + index * 2) % monsterTypes.length;
+          types.push({
+            x: index === 0 ? 6.5 : candidates[index - 1].x + 0.5,
+            y: index === 0 ? 1.5 : candidates[index - 1].y + 0.5,
+            type: typeIndex,
+            active: false,
+            intro: index === 0,
+            lastPath: 0,
+            anim: 0,
+            target: null,
+            pathTarget: null,
+            damageTimer: 0
+          });
+        }
+
+        return {
+          map: cells.map((row) => row.join("")),
+          start: { x: start.x + 0.5, y: start.y + 0.5, angle: 0 },
+          key: { x: keyCell.x + 0.5, y: keyCell.y + 0.5, found: false },
+          door: { x: doorCell.x, y: doorCell.y, locked: true },
+          exit: { x: exitCell.x + 0.5, y: exitCell.y + 0.5 },
+          bloodTrail: route
+            .filter((_, index) => index > doorIndex + 1 && index % 3 === 0)
+            .map((cell, index) => ({
+              x: cell.x + 0.5 + (index % 2 ? 0.1 : -0.1),
+              y: cell.y + 0.5,
+              angle: index % 2 ? -0.12 : 0.12
+            })),
+          monsters: types,
+          medkits: levelNumber % 2 === 0
+            ? candidates.slice(monsterCount, monsterCount + 2).map((cell) => ({ x: cell.x + 0.5, y: cell.y + 0.5, found: false }))
+            : candidates.slice(monsterCount, monsterCount + 1).map((cell) => ({ x: cell.x + 0.5, y: cell.y + 0.5, found: false }))
+        };
+      }
+
+      function loadLevel(levelNumber) {
+        currentLevel = Math.max(0, Math.min(49, levelNumber));
+        const generated = makeLevel(currentLevel + 1);
+        selectedItem = "cell";
+        currentTheme = themes[currentLevel % themes.length];
+        createLevelTextures();
+        map = generated.map;
+        bloodWallCells = new Set();
+        const bloodRandom = seededRandom(worldSeed ^ ((currentLevel + 1) * 65537));
+        for (let y = 1; y < map.length - 1; y += 1) {
+          for (let x = 1; x < map[y].length - 1; x += 1) {
+            if (map[y][x] !== "#") continue;
+            const touchesHall = map[y - 1][x] === "." || map[y + 1][x] === "." ||
+              map[y][x - 1] === "." || map[y][x + 1] === ".";
+            if (touchesHall && bloodRandom() < 0.035) bloodWallCells.add(cellKey(x, y));
+          }
+        }
+        for (const cell of generated.bloodTrail.filter((_, index) => index % 4 === 0).slice(0, 5)) {
+          for (const [dx, dy] of [[0, -1], [1, 0], [0, 1], [-1, 0]]) {
+            const x = Math.floor(cell.x) + dx;
+            const y = Math.floor(cell.y) + dy;
+            if (map[y]?.[x] === "#") {
+              bloodWallCells.add(cellKey(x, y));
+              break;
+            }
+          }
+        }
+        startPosition = generated.start;
+        player.x = startPosition.x;
+        player.y = startPosition.y;
+        player.angle = startPosition.angle;
+        yawTarget = startPosition.angle;
+        levelKey = generated.key;
+        doors = [generated.door];
+        exit = generated.exit;
+        bloodFootprints = generated.bloodTrail;
+        monsters = generated.monsters;
+        medkits = generated.medkits;
+        dustParticles.length = 0;
+        for (let index = 0; index < 115; index += 1) {
+          dustParticles.push({
+            x: Math.random(),
+            y: Math.random(),
+            phase: Math.random() * Math.PI * 2,
+            speed: 0.0008 + Math.random() * 0.002
+          });
+        }
+        keyItems = 0;
+        elapsed = 0;
+        scareCooldown = 0;
+        crouchToggled = false;
+        saveTimer = 0;
+        objective.innerHTML = `Level ${currentLevel + 1}: find the <strong>brass key</strong><br>Unlock the door and find the exit.`;
+        document.querySelector(".brand").textContent = `Level ${currentLevel + 1} · ${currentTheme.name}`;
+        document.querySelector(".map-label").textContent = `${currentTheme.name} · M`;
+        battery = 100;
+        batteryCells = Math.max(1, Math.min(3, 1 + Math.floor(currentLevel / 8)));
+        health = 100;
+        stamina = 100;
+        flashlight = true;
+        const checkpoint = saveData.checkpoint;
+        if (checkpoint?.level === currentLevel + 1 &&
+            Number.isFinite(checkpoint.x) && Number.isFinite(checkpoint.y) &&
+            !wallAt(checkpoint.x, checkpoint.y)) {
+          player.x = checkpoint.x;
+          player.y = checkpoint.y;
+          player.angle = Number.isFinite(checkpoint.angle) ? checkpoint.angle : startPosition.angle;
+          yawTarget = player.angle;
+          health = Math.max(1, Math.min(100, Number(checkpoint.health) || 100));
+          stamina = Math.max(0, Math.min(100, Number(checkpoint.stamina) || 100));
+          battery = Math.max(0, Math.min(100, Number(checkpoint.battery) || 100));
+          batteryCells = Math.max(0, Math.min(20, Number(checkpoint.batteryCells) || 0));
+          levelKey.found = checkpoint.keyFound === true;
+          keyItems = Math.max(0, Math.min(1, Number(checkpoint.keyItems) || 0));
+          doors[0].locked = checkpoint.doorLocked !== false;
+          medkits.forEach((medkit, index) => { medkit.found = checkpoint.medkits?.[index] === true; });
+        }
+        objective.innerHTML = !levelKey.found
+          ? `Level ${currentLevel + 1}: find the <strong>brass key</strong><br>Unlock the door and find the exit.`
+          : doors[0].locked
+            ? `Level ${currentLevel + 1}: <strong>find the locked door</strong><br>Use E or the key from inventory.`
+            : `Level ${currentLevel + 1}: <strong>find the exit</strong><br>The locked door is open.`;
+        updateInventoryUI();
+        updateMeters();
+        writeSave();
+      }
+
+      function buildLevelSelect() {
+        levelGrid.replaceChildren();
+        for (let levelNumber = 1; levelNumber <= 50; levelNumber += 1) {
+          const button = document.createElement("button");
+          button.className = "level-button";
+          button.type = "button";
+          button.textContent = levelNumber <= unlockedLevel ? `${levelNumber}` : "🔒";
+          button.setAttribute("aria-label", levelNumber <= unlockedLevel ? `Play level ${levelNumber}` : `Level ${levelNumber} locked`);
+          button.disabled = levelNumber > unlockedLevel;
+          if (levelNumber <= unlockedLevel) button.classList.add("unlocked");
+          if (levelNumber === currentLevel + 1) button.classList.add("current");
+          button.addEventListener("click", () => {
+            loadLevel(levelNumber - 1);
+            levelSelectPanel.classList.add("hidden");
+            startGame();
+          });
+          levelGrid.append(button);
+        }
+        levelProgress.textContent = `Level ${unlockedLevel} unlocked · ${unlockedLevel - 1} completed`;
+      }
+
+      function wallAt(x, y) {
+        const cellX = Math.floor(x);
+        const cellY = Math.floor(y);
+        return cellY < 0 || cellY >= map.length || cellX < 0 || cellX >= map[0].length ||
+          map[cellY][cellX] === "#" || doors.some((door) => door.locked && door.x === cellX && door.y === cellY);
+      }
+
+      function canStand(x, y) {
+        const r = player.radius;
+        return !wallAt(x - r, y - r) && !wallAt(x + r, y - r) &&
+          !wallAt(x - r, y + r) && !wallAt(x + r, y + r);
+      }
+
+      function distance(a, b) {
+        return Math.hypot(a.x - b.x, a.y - b.y);
+      }
+
+      function notify(text, duration = 2.4) {
+        message.textContent = text;
+        message.classList.add("visible");
+        messageTimer = duration;
+      }
+
+      function updateMeters() {
+        healthFill.style.width = `${health}%`;
+        healthFill.style.background = health < 30 ? "#e13d31" : "#b85243";
+        staminaFill.style.width = `${stamina}%`;
+        batteryFill.style.width = `${battery}%`;
+        batteryLabel.textContent = `Flashlight · Cells ${batteryCells}`;
+      }
+
+      function emitNoise() {
+        noiseOrigin = { x: player.x, y: player.y };
+        noiseTimer = 4;
+      }
+
+      function triggerScare() {
+        if (scareCooldown > 0) return;
+        scareCooldown = 7;
+        const forms = ["listener", "runner", "shade"];
+        const scareType = Math.floor(Math.random() * monsterSprites.length);
+        scareFace.dataset.form = forms[scareType % forms.length];
+        const scareFrames = monsterSprites[scareType];
+        if (scareFrames?.length) {
+          scareSprite.src = scareFrames[Math.floor(Math.random() * scareFrames.length)].toDataURL();
+        }
+        jumpscare.classList.add("active");
+        void jumpscare.offsetWidth;
+        window.setTimeout(() => jumpscare.classList.remove("active"), 680);
+        beep(82, 0.55, 0.22);
+        beep(1040, 0.22, 0.07);
+        if (audioContext) {
+          const samples = Math.floor(audioContext.sampleRate * 0.28);
+          const noiseBuffer = audioContext.createBuffer(1, samples, audioContext.sampleRate);
+          const channel = noiseBuffer.getChannelData(0);
+          for (let index = 0; index < samples; index += 1) channel[index] = (Math.random() * 2 - 1) * (1 - index / samples);
+          const noise = audioContext.createBufferSource();
+          const filter = audioContext.createBiquadFilter();
+          const gain = audioContext.createGain();
+          noise.buffer = noiseBuffer;
+          filter.type = "lowpass";
+          filter.frequency.value = 1400;
+          gain.gain.value = 0.11;
+          noise.connect(filter).connect(gain).connect(audioContext.destination);
+          noise.start();
+        }
+      }
+
+      function setupAudio() {
+        if (audioContext) {
+          if (audioContext.state === "suspended") audioContext.resume();
+          return;
+        }
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        if (!AudioContext) return;
+        audioContext = new AudioContext();
+        ambientGain = audioContext.createGain();
+        ambientGain.gain.value = 0.018;
+        ambientGain.connect(audioContext.destination);
+
+        const hum1 = audioContext.createOscillator();
+        const hum2 = audioContext.createOscillator();
+        const humGain1 = audioContext.createGain();
+        const humGain2 = audioContext.createGain();
+        hum1.type = "sawtooth";
+        hum1.frequency.value = 59.4;
+        hum2.type = "sine";
+        hum2.frequency.value = 60.2;
+        humGain1.gain.value = 0.24;
+        humGain2.gain.value = 0.12;
+        hum1.connect(humGain1).connect(ambientGain);
+        hum2.connect(humGain2).connect(ambientGain);
+        hum1.start();
+        hum2.start();
+
+        musicBus = audioContext.createGain();
+        musicBus.gain.value = 0.085;
+        musicBus.connect(audioContext.destination);
+        const roots = [43.65, 41.2, 38.89, 46.25, 36.71];
+        const root = roots[currentLevel % roots.length];
+        [
+          { frequency: root, type: "triangle", gain: 0.2, detune: -4 },
+          { frequency: root * 1.06, type: "sine", gain: 0.1, detune: 3 },
+          { frequency: root * 1.5, type: "sine", gain: 0.07, detune: -2 }
+        ].forEach((voice) => {
+          const oscillator = audioContext.createOscillator();
+          const voiceGain = audioContext.createGain();
+          oscillator.type = voice.type;
+          oscillator.frequency.value = voice.frequency;
+          oscillator.detune.value = voice.detune;
+          voiceGain.gain.value = voice.gain;
+          oscillator.connect(voiceGain).connect(musicBus);
+          oscillator.start();
+        });
+      }
+
+      function playTensionNote() {
+        if (!audioContext || !musicBus) return;
+        const roots = [43.65, 41.2, 38.89, 46.25, 36.71];
+        const root = roots[currentLevel % roots.length];
+        const intervals = [2, 2.12, 2.38, 3, 3.17, 4.24];
+        const frequency = root * intervals[Math.floor(Math.random() * intervals.length)];
+        const oscillator = audioContext.createOscillator();
+        const gain = audioContext.createGain();
+        oscillator.type = Math.random() < 0.65 ? "sine" : "triangle";
+        oscillator.frequency.setValueAtTime(frequency, audioContext.currentTime);
+        oscillator.detune.value = (Math.random() - 0.5) * 18;
+        gain.gain.setValueAtTime(0.0001, audioContext.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.16, audioContext.currentTime + 0.8);
+        gain.gain.exponentialRampToValueAtTime(0.0001, audioContext.currentTime + 5.5);
+        oscillator.connect(gain).connect(musicBus);
+        oscillator.start();
+        oscillator.stop(audioContext.currentTime + 5.6);
+      }
+
+      function beep(frequency, length = 0.13, volume = 0.08) {
+        if (!audioContext) return;
+        const oscillator = audioContext.createOscillator();
+        const gain = audioContext.createGain();
+        oscillator.type = "sine";
+        oscillator.frequency.setValueAtTime(frequency, audioContext.currentTime);
+        oscillator.frequency.exponentialRampToValueAtTime(Math.max(35, frequency * 0.55), audioContext.currentTime + length);
+        gain.gain.setValueAtTime(volume, audioContext.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioContext.currentTime + length);
+        oscillator.connect(gain).connect(audioContext.destination);
+        oscillator.start();
+        oscillator.stop(audioContext.currentTime + length);
+      }
+
+      function startGame() {
+        setupAudio();
+        if (audioContext && musicBus) {
+          musicBus.gain.setTargetAtTime(0.12, audioContext.currentTime, 1.2);
+          nextMusicAt = audioContext.currentTime + 1.4;
+        }
+        running = true;
+        ending = false;
+        paused = false;
+        inventoryOpen = false;
+        inventoryPanel.classList.add("hidden");
+        pausePanel.classList.add("hidden");
+        levelSelectPanel.classList.add("hidden");
+        overlay.classList.add("hidden");
+        hud.style.display = "block";
+        lastMouseX = null;
+        lastMouseY = null;
+        requestLookLock();
+        lastTime = performance.now();
+        requestAnimationFrame(frame);
+      }
+
+      function requestLookLock() {
+        if ("ontouchstart" in window || !canvas.requestPointerLock) return;
+        try {
+          const request = canvas.requestPointerLock();
+          if (request && typeof request.catch === "function") {
+            request.catch(() => {
+              lastMouseX = null;
+              notify("Move your mouse over the game to look around.");
+            });
+          }
+        } catch (error) {
+          lastMouseX = null;
+          console.warn("Pointer lock unavailable; cursor mouse-look remains enabled.", error);
+        }
+      }
+
+      function showMainMenu() {
+        running = false;
+        paused = false;
+        inventoryOpen = false;
+        writeSave();
+        keys.clear();
+        held.clear();
+        document.exitPointerLock?.();
+        if (audioContext && musicBus) musicBus.gain.setTargetAtTime(0.045, audioContext.currentTime, 1.5);
+        hud.style.display = "none";
+        inventoryPanel.classList.add("hidden");
+        pausePanel.classList.add("hidden");
+        levelSelectPanel.classList.add("hidden");
+        overlay.classList.remove("hidden");
+        startButton.textContent = `Continue · Level ${currentLevel + 1}`;
+        buildLevelSelect();
+      }
+
+      function resetGame() {
+        saveData.checkpoint = null;
+        loadLevel(currentLevel);
+        bobPhase = 0;
+        bobAmount = 0;
+        jumpHeight = 0;
+        jumpVelocity = 0;
+        slideTimer = 0;
+        selectedItem = "cell";
+        ending = false;
+        paused = false;
+        inventoryOpen = false;
+        inventoryPanel.classList.add("hidden");
+        pausePanel.classList.add("hidden");
+        startGame();
+      }
+
+      function finish(won) {
+        if (ending) return;
+        ending = true;
+        running = false;
+        paused = false;
+        inventoryOpen = false;
+        inventoryPanel.classList.add("hidden");
+        pausePanel.classList.add("hidden");
+        document.exitPointerLock?.();
+        if (won) {
+          const completedFinalLevel = currentLevel === 49;
+          unlockedLevel = Math.max(unlockedLevel, Math.min(50, currentLevel + 2));
+          if (!completedFinalLevel) currentLevel += 1;
+          writeSave(false);
+          buildLevelSelect();
+          title.innerHTML = completedFinalLevel ? "ALL<br>50 CLEARED" : "LEVEL<br>CLEARED";
+          subtitle.textContent = completedFinalLevel ? "You made it through every level." : `Level ${currentLevel} of 50 survived.`;
+          story.textContent = "The door seals behind you. Ahead: another maze, another set of hungry things waiting in the dark.";
+          startButton.textContent = completedFinalLevel ? "Play again" : `Continue to level ${currentLevel + 1}`;
+          beep(440, 0.7, 0.12);
+        } else {
+          title.innerHTML = "IT<br>FOUND YOU";
+          subtitle.textContent = "The hum never stops.";
+          story.textContent = "You wake at the entrance. The maze is still there. It remembers you.";
+          startButton.textContent = "Retry this level";
+          beep(90, 0.8, 0.18);
+        }
+        instructions.innerHTML = "W A S D or arrow keys move &nbsp;·&nbsp; Mouse look all around<br>Shift sprint &nbsp;·&nbsp; Space jump &nbsp;·&nbsp; C sneak &nbsp;·&nbsp; Shift+C slide<br>Tab inventory &nbsp;·&nbsp; M map &nbsp;·&nbsp; Esc menu";
+        overlay.classList.remove("hidden");
+      }
+
+      function getInteractable() {
+        if (!levelKey.found && distance(player, levelKey) < 0.9) return { type: "key" };
+        for (const medkit of medkits) {
+          if (!medkit.found && distance(player, medkit) < 0.85) return { type: "medkit", item: medkit };
+        }
+        for (const door of doors) {
+          if (door.locked && Math.hypot(player.x - (door.x + 0.5), player.y - (door.y + 0.5)) < 1.15) {
+            return { type: "door", item: door };
+          }
+        }
+        if (distance(player, exit) < 1.15) return { type: "exit" };
+        return null;
+      }
+
+      function updateInventoryUI() {
+        cellCount.textContent = batteryCells;
+        keyCountLabel.textContent = keyItems;
+        inventoryItems.forEach((item) => {
+          item.classList.toggle("selected", item.dataset.item === selectedItem);
+        });
+        batteryLabel.textContent = `Flashlight · Cells ${batteryCells}`;
+      }
+
+      function reloadBattery() {
+        if (battery >= 99) {
+          notify("The flashlight is already charged.");
+          return;
+        }
+        if (batteryCells < 1) {
+          notify("No spare cells left.");
+          return;
+        }
+        batteryCells -= 1;
+        battery = 100;
+        batteryFill.style.width = "100%";
+        updateInventoryUI();
+        notify("Flashlight cell replaced.");
+        beep(410, 0.2, 0.08);
+      }
+
+      function toggleFlashlight() {
+        if (flashlight) {
+          flashlight = false;
+          notify("Flashlight off.");
+        } else if (battery > 0) {
+          flashlight = true;
+          notify("Flashlight on.");
+        } else {
+          notify("The flashlight is empty. Press R to reload.");
+        }
+      }
+
+      function useSelectedItem() {
+        if (!running || paused || inventoryOpen) return;
+        if (selectedItem === "cell") {
+          if (battery >= 99) return;
+          reloadBattery();
+          return;
+        }
+        const lockedDoor = doors.find((door) => door.locked &&
+          Math.hypot(player.x - (door.x + 0.5), player.y - (door.y + 0.5)) < 1.35);
+        if (!lockedDoor) {
+          notify("There is no locked door close enough.");
+          return;
+        }
+        if (keyItems < 1) {
+          notify("You need this level's brass key.");
+          return;
+        }
+        keyItems -= 1;
+        lockedDoor.locked = false;
+        updateInventoryUI();
+        objective.innerHTML = `Level ${currentLevel + 1}: <strong>find the exit</strong><br>The locked door is open.`;
+        notify("The brass key turns. The door opens.");
+        beep(360, 0.32, 0.1);
+      }
+
+      function toggleInventory() {
+        if (!running || paused) return;
+        inventoryOpen = !inventoryOpen;
+        inventoryPanel.classList.toggle("hidden", !inventoryOpen);
+        if (inventoryOpen) {
+          keys.clear();
+          held.clear();
+          document.exitPointerLock?.();
+        }
+        else requestLookLock();
+      }
+
+      function togglePause() {
+        if (!running) return;
+        paused = !paused;
+        inventoryOpen = false;
+        inventoryPanel.classList.add("hidden");
+        pausePanel.classList.toggle("hidden", !paused);
+        if (audioContext && musicBus) musicBus.gain.setTargetAtTime(paused ? 0.025 : 0.12, audioContext.currentTime, 0.8);
+        if (paused) {
+          writeSave();
+          keys.clear();
+          held.clear();
+          document.exitPointerLock?.();
+        }
+        else requestLookLock();
+      }
+
+      function interact() {
+        const target = getInteractable();
+        if (!target) {
+          notify("Nothing here but the hum.");
+          return;
+        }
+        if (target.type === "key") {
+          levelKey.found = true;
+          keyItems += 1;
+          updateInventoryUI();
+          notify("Brass key found. Find the locked door.");
+          beep(620, 0.22, 0.1);
+          objective.innerHTML = `Level ${currentLevel + 1}: <strong>find the locked door</strong><br>Use E or the key from inventory.`;
+          return;
+        }
+        if (target.type === "medkit") {
+          target.item.found = true;
+          health = Math.min(100, health + 38);
+          updateMeters();
+          notify("First-aid kit used. Health restored.");
+          beep(520, 0.25, 0.08);
+          return;
+        }
+        if (target.type === "door") {
+          if (keyItems > 0) {
+            selectedItem = "key";
+            useSelectedItem();
+            return;
+          }
+          notify("The door is locked. Find the brass key.");
+          return;
+        }
+        if (doors.every((door) => !door.locked)) {
+          finish(true);
+        } else {
+          notify("Find the key and unlock the door first.");
+          beep(130, 0.2, 0.06);
+        }
+      }
+
+      function castRay(angle) {
+        const rayDirX = Math.cos(angle);
+        const rayDirY = Math.sin(angle);
+        let mapX = Math.floor(player.x);
+        let mapY = Math.floor(player.y);
+        const deltaDistX = Math.abs(1 / (rayDirX || 1e-10));
+        const deltaDistY = Math.abs(1 / (rayDirY || 1e-10));
+        const stepX = rayDirX < 0 ? -1 : 1;
+        const stepY = rayDirY < 0 ? -1 : 1;
+        let sideDistX = (rayDirX < 0 ? player.x - mapX : mapX + 1 - player.x) * deltaDistX;
+        let sideDistY = (rayDirY < 0 ? player.y - mapY : mapY + 1 - player.y) * deltaDistY;
+        let side = 0;
+        let hit = false;
+        let iterations = 0;
+
+        while (!hit && iterations < 64) {
+          iterations += 1;
+          if (sideDistX < sideDistY) {
+            sideDistX += deltaDistX;
+            mapX += stepX;
+            side = 0;
+          } else {
+            sideDistY += deltaDistY;
+            mapY += stepY;
+            side = 1;
+          }
+          if (mapY < 0 || mapY >= map.length || mapX < 0 || mapX >= map[0].length ||
+              map[mapY][mapX] === "#" || doors.some((door) => door.locked && door.x === mapX && door.y === mapY)) hit = true;
+        }
+
+        const rawDistance = side === 0
+          ? (mapX - player.x + (1 - stepX) / 2) / rayDirX
+          : (mapY - player.y + (1 - stepY) / 2) / rayDirY;
+        const wallX = side === 0 ? player.y + rawDistance * rayDirY : player.x + rawDistance * rayDirX;
+        return { distance: Math.max(0.01, rawDistance * Math.cos(angle - player.angle)), wallX: wallX - Math.floor(wallX), side, mapX, mapY };
+      }
+
+      function renderWorld(now) {
+        const width = canvas.width;
+        const height = canvas.height;
+        const crouched = keys.has("ControlLeft") || keys.has("ControlRight") || crouchToggled || slideTimer > 0;
+        const horizonPosition = 0.49 + pitch * 0.38 + Math.sin(bobPhase) * bobAmount +
+          jumpHeight * 0.055 - (crouched ? 0.045 : 0);
+        const horizon = Math.floor(height * Math.max(0.02, Math.min(0.98, horizonPosition)));
+        const ceiling = ctx.createLinearGradient(0, 0, 0, horizon);
+        ceiling.addColorStop(0, currentTheme.ceiling);
+        ceiling.addColorStop(1, `rgb(${currentTheme.fog.join(",")})`);
+        ctx.fillStyle = ceiling;
+        ctx.fillRect(0, 0, width, horizon);
+        drawPerspectiveCeiling(width, horizon);
+
+        const floor = ctx.createLinearGradient(0, horizon, 0, height);
+        floor.addColorStop(0, currentTheme.floor);
+        floor.addColorStop(1, `rgb(${Math.floor(currentTheme.fog[0] * 0.42)},${Math.floor(currentTheme.fog[1] * 0.42)},${Math.floor(currentTheme.fog[2] * 0.42)})`);
+        ctx.fillStyle = floor;
+        ctx.fillRect(0, horizon, width, height - horizon);
+        drawPerspectiveFloor(width, height, horizon);
+
+        const viewWidth = Math.min(maxRenderWidth, width);
+        const columnWidth = width / viewWidth;
+        depthBuffer.length = viewWidth;
+        const flicker = Math.random() < 0.003 ? 0.28 : 1;
+
+        for (let column = 0; column < viewWidth; column += 1) {
+          const offset = (column / viewWidth - 0.5) * fov;
+          const ray = castRay(player.angle + offset);
+          depthBuffer[column] = ray.distance;
+          const wallHeight = Math.min(height * 2.5, height / ray.distance);
+          const top = horizon - wallHeight * 0.5;
+          const distanceShade = Math.max(0, 1 - ray.distance / 11);
+          const fog = Math.min(0.82, 1 - Math.exp(-ray.distance * 0.11));
+          const doorWall = doors.some((door) => door.locked && door.x === ray.mapX && door.y === ray.mapY);
+          const wallTextureHere = doorWall
+            ? doorTexture
+            : bloodWallCells.has(cellKey(ray.mapX, ray.mapY)) ? bloodTexture : wallTexture;
+          const textureX = Math.min(511, Math.floor(ray.wallX * 512));
+          const destX = column * columnWidth;
+          const destWidth = Math.ceil(columnWidth) + 1;
+          ctx.drawImage(wallTextureHere, textureX, 0, 1, 512, destX, top, destWidth, wallHeight);
+          const beamWidth = Math.max(0, 1 - Math.abs(offset) / (fov * 0.52));
+          const illumination = flashlight && battery > 0
+            ? 0.1 + beamWidth * distanceShade * 0.86 * flicker
+            : 0.075 * distanceShade;
+          const darkness = Math.min(0.94, 1 - illumination * (ray.side ? 0.78 : 1));
+          ctx.fillStyle = `rgba(0,0,0,${darkness})`;
+          ctx.fillRect(destX, top, destWidth, wallHeight);
+          if (fog > 0.02) {
+            ctx.fillStyle = `rgba(${currentTheme.fog.join(",")},${fog})`;
+            ctx.fillRect(destX, top, destWidth, wallHeight);
+          }
+          const beamStrength = flashlight && battery > 0 ? beamWidth * Math.max(0, 1 - ray.distance / 8) : 0;
+          if (beamStrength > 0.03) {
+            ctx.fillStyle = `rgba(${currentTheme.wall.join(",")},${beamStrength * 0.12})`;
+            ctx.fillRect(destX, top, destWidth, wallHeight);
+          }
+        }
+
+        if (flashlight && battery > 0) {
+          const beam = ctx.createRadialGradient(width * 0.5, horizon * 1.05, height * 0.025, width * 0.5, horizon * 1.05, width * 0.34);
+          beam.addColorStop(0, `${currentTheme.light}24`);
+          beam.addColorStop(0.48, `${currentTheme.light}0b`);
+          beam.addColorStop(1, `${currentTheme.light}00`);
+          ctx.fillStyle = beam;
+          ctx.fillRect(0, 0, width, height);
+        }
+
+        drawFixtures(viewWidth, columnWidth, horizon, height);
+        drawKeySprite(viewWidth, horizon, height);
+        drawMedkitSprites(viewWidth, horizon, height);
+        drawBloodTrail(viewWidth, horizon, height);
+        for (const monster of monsters) {
+          if (monster.active || monster.intro) drawMonster(viewWidth, columnWidth, horizon, height, monster);
+        }
+        drawMinimap();
+        drawDust(width, height);
+
+        if (!flashlight) {
+          ctx.fillStyle = "rgba(0,0,0,0.42)";
+          ctx.fillRect(0, 0, width, height);
+        }
+        const vignette = ctx.createRadialGradient(width / 2, height / 2, height * 0.12, width / 2, height / 2, width * 0.65);
+        vignette.addColorStop(0, "rgba(8,7,3,0)");
+        vignette.addColorStop(1, "rgba(5,5,3,0.52)");
+        ctx.fillStyle = vignette;
+        ctx.fillRect(0, 0, width, height);
+        if (health < 65) {
+          const injury = Math.min(0.42, (65 - health) / 100);
+          const bloodVignette = ctx.createRadialGradient(width / 2, height / 2, height * 0.26, width / 2, height / 2, width * 0.68);
+          bloodVignette.addColorStop(0, "rgba(77,0,0,0)");
+          bloodVignette.addColorStop(0.72, `rgba(83,0,0,${injury * 0.24})`);
+          bloodVignette.addColorStop(1, `rgba(120,5,3,${injury})`);
+          ctx.fillStyle = bloodVignette;
+          ctx.fillRect(0, 0, width, height);
+        }
+        drawFlashlightModel(width, height);
+        drawKnifeModel(width, height);
+
+        const nearestMonster = monsters.reduce((nearest, monster) => Math.min(nearest, distance(player, monster)), Infinity);
+        if (nearestMonster < 5) {
+          const fear = Math.max(0, 1 - nearestMonster / 5);
+          ctx.fillStyle = `rgba(88,5,2,${fear * 0.08})`;
+          ctx.fillRect(0, 0, width, height);
+        }
+      }
+
+      function drawPerspectiveFloor(width, height, horizon) {
+        ctx.save();
+        ctx.lineWidth = Math.max(1, width / 1800);
+        ctx.strokeStyle = "rgba(210,194,139,0.055)";
+        ctx.beginPath();
+        for (let index = -10; index <= 10; index += 1) {
+          const x = width / 2 + index * width * 0.07;
+          ctx.moveTo(width / 2 + index * width * 0.004, horizon);
+          ctx.lineTo(x, height);
+        }
+        for (let row = 1; row <= 18; row += 1) {
+          const progress = row / 18;
+          const y = horizon + Math.pow(progress, 2.15) * (height - horizon);
+          ctx.moveTo(0, y);
+          ctx.lineTo(width, y);
+        }
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      function drawPerspectiveCeiling(width, horizon) {
+        ctx.save();
+        ctx.strokeStyle = "rgba(214,211,185,0.12)";
+        ctx.lineWidth = Math.max(1, width / 2400);
+        ctx.beginPath();
+        for (let index = -8; index <= 8; index += 1) {
+          ctx.moveTo(width / 2 + index * width * 0.004, horizon);
+          ctx.lineTo(width / 2 + index * width * 0.11, 0);
+        }
+        for (let row = 1; row <= 7; row += 1) {
+          const y = horizon * (1 - Math.pow(row / 8, 1.7));
+          ctx.moveTo(0, y);
+          ctx.lineTo(width, y);
+        }
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      function drawDust(width, height) {
+        ctx.save();
+        for (const particle of dustParticles) {
+          const x = particle.x * width + Math.sin(elapsed * 0.7 + particle.phase) * width * 0.008;
+          const y = ((particle.y + elapsed * particle.speed) % 1) * height;
+          const radius = Math.max(1, Math.min(3.2, width / 1800 * (1 + particle.phase)));
+          const alpha = 0.07 + (Math.sin(elapsed * 1.8 + particle.phase) + 1) * 0.055;
+          ctx.fillStyle = `rgba(238,226,189,${alpha})`;
+          ctx.fillRect(x, y, radius, radius);
+        }
+        ctx.restore();
+      }
+
+      function drawBloodTrail(viewWidth, horizon, height) {
+        for (const footprint of bloodFootprints) {
+          const projected = project(footprint, viewWidth);
+          if (!projected) continue;
+          const size = Math.min(height * 0.045, height / (projected.distance * 18));
+          const y = horizon + Math.min(height * 0.48, height / projected.distance * 0.47);
+          const alpha = Math.max(0.08, 0.52 - projected.distance * 0.035);
+          ctx.save();
+          ctx.translate(projected.x, y);
+          ctx.rotate(footprint.angle);
+          ctx.fillStyle = `rgba(42,5,7,${alpha})`;
+          ctx.beginPath();
+          ctx.ellipse(0, 0, size * 0.52, size, 0, 0, Math.PI * 2);
+          ctx.ellipse(-size * 0.35, -size * 0.8, size * 0.38, size * 0.3, -0.3, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = `rgba(112,20,17,${alpha * 0.34})`;
+          ctx.beginPath();
+          ctx.ellipse(-size * 0.08, -size * 0.14, size * 0.19, size * 0.31, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+      }
+
+      function drawFlashlightModel(width, height) {
+        if (!flashlight) return;
+        const scale = Math.min(width, height) / 900;
+        const sway = Math.sin(bobPhase) * bobAmount * height * 0.75;
+        const x = width * 0.82;
+        const y = height * 0.99 + sway - jumpHeight * height * 0.04;
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(-0.2);
+        ctx.fillStyle = "rgba(100,71,47,0.9)";
+        ctx.beginPath();
+        ctx.moveTo(-scale * 118, scale * 105);
+        ctx.quadraticCurveTo(-scale * 98, -scale * 35, -scale * 20, -scale * 35);
+        ctx.lineTo(scale * 64, scale * 104);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = "#242521";
+        ctx.strokeStyle = "#898574";
+        ctx.lineWidth = Math.max(2, scale * 5);
+        ctx.beginPath();
+        ctx.roundRect(-scale * 24, -scale * 86, scale * 46, scale * 176, scale * 12);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = currentTheme.light;
+        ctx.beginPath();
+        ctx.ellipse(-scale, -scale * 91, scale * 29, scale * 12, 0, 0, Math.PI * 2);
+        ctx.fill();
+        const lens = ctx.createRadialGradient(-scale, -scale * 92, 1, -scale, -scale * 92, scale * 52);
+        lens.addColorStop(0, `${currentTheme.light}a6`);
+        lens.addColorStop(1, `${currentTheme.light}00`);
+        ctx.fillStyle = lens;
+        ctx.fillRect(-scale * 55, -scale * 145, scale * 110, scale * 110);
+        ctx.restore();
+      }
+
+      function drawKnifeModel(width, height) {
+        const scale = Math.min(width, height) / 900;
+        const sway = Math.sin(bobPhase + 1.4) * bobAmount * height * 1.3;
+        const x = width * 0.67;
+        const y = height * 0.96 + sway - jumpHeight * height * 0.045;
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(-0.34);
+        ctx.fillStyle = "rgba(89,61,49,.98)";
+        ctx.beginPath();
+        ctx.moveTo(-scale * 142, scale * 130);
+        ctx.quadraticCurveTo(-scale * 126, scale * 6, -scale * 59, -scale * 48);
+        ctx.quadraticCurveTo(-scale * 14, -scale * 76, scale * 25, -scale * 27);
+        ctx.lineTo(scale * 61, scale * 128);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = "rgba(159,112,89,.94)";
+        ctx.beginPath();
+        ctx.ellipse(-scale * 48, -scale * 30, scale * 35, scale * 27, -0.5, 0, Math.PI * 2);
+        ctx.fill();
+        for (let finger = 0; finger < 4; finger += 1) {
+          const fingerX = -scale * 83 + finger * scale * 20;
+          ctx.fillStyle = finger % 2 ? "rgba(150,105,82,.98)" : "rgba(170,124,99,.98)";
+          ctx.beginPath();
+          ctx.roundRect(fingerX, -scale * (43 + (finger === 1 || finger === 2 ? 8 : 0)), scale * 16, scale * 64, scale * 8);
+          ctx.fill();
+          ctx.fillStyle = "rgba(211,174,146,.36)";
+          ctx.fillRect(fingerX + scale * 4, -scale * 35, scale * 2, scale * 29);
+        }
+        ctx.fillStyle = "rgba(176,132,107,.98)";
+        ctx.beginPath();
+        ctx.roundRect(-scale * 104, -scale * 9, scale * 68, scale * 20, scale * 10);
+        ctx.fill();
+
+        ctx.fillStyle = "#201a17";
+        ctx.strokeStyle = "#69645b";
+        ctx.lineWidth = Math.max(2, scale * 4);
+        ctx.beginPath();
+        ctx.roundRect(-scale * 7, -scale * 132, scale * 23, scale * 112, scale * 5);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = "#a0a4a0";
+        ctx.beginPath();
+        ctx.moveTo(-scale * 8, -scale * 130);
+        ctx.lineTo(scale * 13, -scale * 130);
+        ctx.lineTo(scale * 6, -scale * 288);
+        ctx.lineTo(-scale * 1, -scale * 315);
+        ctx.lineTo(-scale * 7, -scale * 286);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = "rgba(255,255,255,.42)";
+        ctx.beginPath();
+        ctx.moveTo(-scale * 3, -scale * 145);
+        ctx.lineTo(scale * 5, -scale * 153);
+        ctx.lineTo(scale * 3, -scale * 268);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+
+      function drawMinimap() {
+        if (minimapWrap.classList.contains("minimap-hidden")) return;
+        const width = minimap.width;
+        const height = minimap.height;
+        const tile = Math.min(width / map[0].length, height / map.length);
+        minimapCtx.clearRect(0, 0, width, height);
+        minimapCtx.fillStyle = "#090b09";
+        minimapCtx.fillRect(0, 0, width, height);
+        for (let y = 0; y < map.length; y += 1) {
+          for (let x = 0; x < map[y].length; x += 1) {
+            minimapCtx.fillStyle = map[y][x] === "#" ? "#82795c" : "#1d241d";
+            minimapCtx.fillRect(x * tile, y * tile, Math.ceil(tile), Math.ceil(tile));
+          }
+        }
+        for (const door of doors) {
+          minimapCtx.fillStyle = door.locked ? "#c95d43" : "#477c5b";
+          minimapCtx.fillRect(door.x * tile, door.y * tile, tile, tile);
+        }
+        if (!levelKey.found) {
+          minimapCtx.fillStyle = "#f3d16f";
+          minimapCtx.beginPath();
+          minimapCtx.arc(levelKey.x * tile, levelKey.y * tile, Math.max(2, tile * 0.22), 0, Math.PI * 2);
+          minimapCtx.fill();
+        }
+        for (const medkit of medkits) {
+          if (!medkit.found) {
+            minimapCtx.fillStyle = "#bbd6a5";
+            minimapCtx.fillRect(medkit.x * tile - tile * 0.2, medkit.y * tile - tile * 0.2, tile * 0.4, tile * 0.4);
+          }
+        }
+        minimapCtx.fillStyle = "#dfd2ad";
+        minimapCtx.fillRect(exit.x * tile - tile * 0.28, exit.y * tile - tile * 0.28, tile * 0.56, tile * 0.56);
+        for (const monster of monsters) {
+          if (!monster.active) continue;
+          minimapCtx.fillStyle = monsterTypes[monster.type].eyes;
+          minimapCtx.beginPath();
+          minimapCtx.arc(monster.x * tile, monster.y * tile, Math.max(2, tile * 0.24), 0, Math.PI * 2);
+          minimapCtx.fill();
+        }
+        const px = player.x * tile;
+        const py = player.y * tile;
+        minimapCtx.save();
+        minimapCtx.translate(px, py);
+        minimapCtx.rotate(player.angle);
+        minimapCtx.fillStyle = "#fff1bd";
+        minimapCtx.beginPath();
+        minimapCtx.moveTo(tile * 0.44, 0);
+        minimapCtx.lineTo(-tile * 0.3, -tile * 0.27);
+        minimapCtx.lineTo(-tile * 0.3, tile * 0.27);
+        minimapCtx.closePath();
+        minimapCtx.fill();
+        minimapCtx.restore();
+      }
+
+      function project(point, viewWidth) {
+        const dx = point.x - player.x;
+        const dy = point.y - player.y;
+        const distanceToPoint = Math.hypot(dx, dy);
+        let angle = Math.atan2(dy, dx) - player.angle;
+        while (angle > Math.PI) angle -= Math.PI * 2;
+        while (angle < -Math.PI) angle += Math.PI * 2;
+        if (Math.abs(angle) > fov * 0.72 || distanceToPoint < 0.2) return null;
+        const screenX = (0.5 + angle / fov) * canvas.width;
+        const depthIndex = Math.max(0, Math.min(viewWidth - 1, Math.floor(screenX / canvas.width * viewWidth)));
+        if (depthBuffer[depthIndex] < distanceToPoint - 0.25) return null;
+        return { x: screenX, distance: distanceToPoint, angle };
+      }
+
+      function drawFixtures(viewWidth, columnWidth, horizon, height) {
+        const tileX = Math.floor(player.x);
+        const tileY = Math.floor(player.y);
+        for (let y = Math.max(0, tileY - 8); y < Math.min(map.length, tileY + 9); y += 1) {
+          for (let x = Math.max(0, tileX - 8); x < Math.min(map[0].length, tileX + 9); x += 1) {
+            if (map[y][x] !== "." || ((x * 7 + y * 11) % 13 !== 0 && (x + y) % 4 !== 0)) continue;
+            const point = { x: x + 0.5, y: y + 0.18 };
+            const projected = project(point, viewWidth);
+            if (!projected) continue;
+            const size = Math.min(height * 0.15, height / projected.distance * 0.1);
+            const flicker = Math.random() < 0.0015 ? 0.15 : 1;
+            const glow = ctx.createRadialGradient(projected.x, horizon - size * 2.4, 1, projected.x, horizon - size * 2.4, size * 3);
+            glow.addColorStop(0, `${currentTheme.light}${flicker < 0.5 ? "16" : "38"}`);
+            glow.addColorStop(1, `${currentTheme.light}00`);
+            ctx.fillStyle = glow;
+            ctx.fillRect(projected.x - size * 3, horizon - size * 5, size * 6, size * 6);
+            ctx.fillStyle = flicker < 0.5 ? `rgb(${currentTheme.fog.join(",")})` : currentTheme.light;
+            ctx.fillRect(projected.x - size * 0.65, horizon - size * 2.35, size * 1.3, Math.max(2, size * 0.12));
+          }
+        }
+
+        const exitProjection = project(exit, viewWidth);
+        if (exitProjection) {
+          const doorHeight = Math.min(height * 0.85, height / exitProjection.distance);
+          const doorWidth = doorHeight * 0.56;
+          const top = horizon - doorHeight * 0.5;
+          ctx.fillStyle = "rgba(30,26,17,0.96)";
+          ctx.fillRect(exitProjection.x - doorWidth / 2, top, doorWidth, doorHeight);
+          ctx.strokeStyle = doors.every((door) => !door.locked) ? "#dbca91" : "#7f7045";
+          ctx.lineWidth = Math.max(1, doorWidth * 0.035);
+          ctx.strokeRect(exitProjection.x - doorWidth / 2, top, doorWidth, doorHeight);
+          ctx.fillStyle = doors.every((door) => !door.locked) ? "#f3d982" : "#b79246";
+          ctx.beginPath();
+          ctx.arc(exitProjection.x + doorWidth * 0.28, horizon, Math.max(1, doorWidth * 0.035), 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      function drawKeySprite(viewWidth, horizon, height) {
+        if (levelKey.found) return;
+        const projected = project(levelKey, viewWidth);
+        if (!projected) return;
+        const size = Math.min(height * 0.12, height / projected.distance * 0.11);
+        const y = horizon + size * 0.12;
+        const glow = ctx.createRadialGradient(projected.x, y, 1, projected.x, y, size * 1.8);
+        glow.addColorStop(0, "rgba(239,197,92,0.42)");
+        glow.addColorStop(1, "rgba(239,197,92,0)");
+        ctx.fillStyle = glow;
+        ctx.fillRect(projected.x - size * 2, y - size * 2, size * 4, size * 4);
+        ctx.save();
+        ctx.translate(projected.x, y);
+        ctx.rotate(Math.sin(elapsed * 2) * 0.08);
+        ctx.strokeStyle = "#f4d36d";
+        ctx.lineWidth = Math.max(2, size * 0.11);
+        ctx.beginPath();
+        ctx.arc(-size * 0.16, 0, size * 0.18, 0, Math.PI * 2);
+        ctx.moveTo(0, 0);
+        ctx.lineTo(size * 0.48, 0);
+        ctx.lineTo(size * 0.48, size * 0.15);
+        ctx.moveTo(size * 0.28, 0);
+        ctx.lineTo(size * 0.28, size * 0.13);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      function drawMedkitSprites(viewWidth, horizon, height) {
+        for (const medkit of medkits) {
+          if (medkit.found) continue;
+          const projected = project(medkit, viewWidth);
+          if (!projected) continue;
+          const size = Math.min(height * 0.12, height / projected.distance * 0.1);
+          ctx.fillStyle = "#b5d5b8";
+          ctx.fillRect(projected.x - size * 0.32, horizon - size * 0.2, size * 0.64, size * 0.42);
+          ctx.fillStyle = "#963d33";
+          ctx.fillRect(projected.x - size * 0.07, horizon - size * 0.13, size * 0.14, size * 0.28);
+          ctx.fillRect(projected.x - size * 0.2, horizon - size * 0.025, size * 0.4, size * 0.08);
+        }
+      }
+
+      function drawMonster(viewWidth, columnWidth, horizon, height, monster) {
+        const projected = project(monster, viewWidth);
+        if (!projected) return;
+        const runFrames = monsterSprites[monster.type];
+        const shapeScale = monster.type === 1 ? 1.14 : monster.type === 2 ? 0.88 : 1;
+        const spriteHeight = Math.min(height * 0.98, height / projected.distance * 1.02) * shapeScale;
+        const spriteWidth = spriteHeight * (runFrames[0].width / runFrames[0].height);
+        const centerX = projected.x;
+        const footY = horizon + spriteHeight * 0.5;
+        const sway = Math.sin(monster.anim * 3.4) * spriteWidth * 0.035;
+
+        const aura = ctx.createRadialGradient(centerX, horizon, spriteWidth * 0.06, centerX, horizon, spriteWidth * 0.85);
+        aura.addColorStop(0, "rgba(0,0,0,0.62)");
+        aura.addColorStop(1, "rgba(0,0,0,0)");
+        ctx.fillStyle = aura;
+        ctx.fillRect(centerX - spriteWidth, horizon - spriteHeight * 0.62, spriteWidth * 2, spriteHeight * 1.3);
+        ctx.save();
+        ctx.globalAlpha = Math.max(0.52, 1 - projected.distance * 0.018);
+        ctx.filter = flashlight && battery > 0 && Math.abs(projected.angle) < fov * 0.32
+          ? "brightness(1.28) contrast(1.12)"
+          : "brightness(.76) contrast(1.18)";
+        const runFrame = monster.active && monster.target
+          ? Math.floor(monster.anim * 8) % runFrames.length
+          : 0;
+        ctx.drawImage(
+          runFrames[runFrame],
+          centerX - spriteWidth / 2 + sway,
+          footY - spriteHeight,
+          spriteWidth,
+          spriteHeight
+        );
+        ctx.restore();
+      }
+
+      function lineOfSight(a, b) {
+        const steps = Math.ceil(distance(a, b) * 10);
+        for (let step = 1; step < steps; step += 1) {
+          const t = step / steps;
+          if (wallAt(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t)) return false;
+        }
+        return true;
+      }
+
+      function nextMonsterStep(monster, targetPosition) {
+        const startX = Math.floor(monster.x);
+        const startY = Math.floor(monster.y);
+        const targetX = Math.floor(targetPosition.x);
+        const targetY = Math.floor(targetPosition.y);
+        if (startX === targetX && startY === targetY) {
+          monster.pathTarget = null;
+          return;
+        }
+        const start = `${startX},${startY}`;
+        const queue = [[startX, startY]];
+        const previous = new Map([[start, null]]);
+        const directions = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+        let found = false;
+
+        for (let index = 0; index < queue.length && index < 600; index += 1) {
+          const [x, y] = queue[index];
+          if (x === targetX && y === targetY) { found = true; break; }
+          for (const [dx, dy] of directions) {
+            const nx = x + dx;
+            const ny = y + dy;
+            const key = `${nx},${ny}`;
+            if (previous.has(key) || wallAt(nx + 0.5, ny + 0.5)) continue;
+            previous.set(key, `${x},${y}`);
+            queue.push([nx, ny]);
+          }
+        }
+
+        if (!found) {
+          monster.pathTarget = null;
+          return;
+        }
+        let step = `${targetX},${targetY}`;
+        while (previous.get(step) && previous.get(step) !== start) step = previous.get(step);
+        if (!previous.get(step)) {
+          monster.pathTarget = null;
+          return;
+        }
+        const [nextX, nextY] = step.split(",").map(Number);
+        monster.pathTarget = { x: nextX + 0.5, y: nextY + 0.5 };
+      }
+
+      function update(dt) {
+        if (paused || inventoryOpen) return;
+        elapsed += dt;
+        saveTimer += dt;
+        if (saveTimer >= 8) {
+          writeSave();
+          saveTimer = 0;
+        }
+        if (audioContext && running && audioContext.currentTime >= nextMusicAt) {
+          playTensionNote();
+          nextMusicAt = audioContext.currentTime + 5 + Math.random() * 7;
+        }
+        scareCooldown = Math.max(0, scareCooldown - dt);
+        noiseTimer = Math.max(0, noiseTimer - dt);
+        noiseCooldown = Math.max(0, noiseCooldown - dt);
+        if (messageTimer > 0) {
+          messageTimer -= dt;
+          if (messageTimer <= 0) message.classList.remove("visible");
+        }
+        if (elapsed > 7 && monsters.length) monsters[0].active = true;
+
+        const forward = keys.has("KeyW") || keys.has("ArrowUp") || held.has("forward");
+        const backward = keys.has("KeyS") || keys.has("ArrowDown") || held.has("back");
+        const left = keys.has("KeyA") || keys.has("ArrowLeft") || held.has("left");
+        const right = keys.has("KeyD") || keys.has("ArrowRight") || held.has("right");
+        const sprinting = keys.has("ShiftLeft") || keys.has("ShiftRight") || held.has("run");
+        const crouching = keys.has("ControlLeft") || keys.has("ControlRight") || crouchToggled;
+        slideTimer = Math.max(0, slideTimer - dt);
+        const sliding = slideTimer > 0;
+        const sprintingNow = sprinting && stamina > 0 && !crouching;
+        const moveSpeed = sliding ? 4.1 : crouching ? 1.1 : sprintingNow ? 3.1 : 1.85;
+        if (sprintingNow) stamina = Math.max(0, stamina - dt * 23);
+        else stamina = Math.min(100, stamina + dt * (crouching ? 16 : 12));
+        if (jumpVelocity !== 0 || jumpHeight > 0) {
+          jumpHeight += jumpVelocity * dt;
+          jumpVelocity -= 13 * dt;
+          if (jumpHeight <= 0) {
+            jumpHeight = 0;
+            jumpVelocity = 0;
+          }
+        }
+        const yawDifference = Math.atan2(
+          Math.sin(yawTarget - player.angle),
+          Math.cos(yawTarget - player.angle)
+        );
+        player.angle += yawDifference * (1 - Math.exp(-dt * 18));
+        pitch += (pitchTarget - pitch) * (1 - Math.exp(-dt * 14));
+
+        let moveX = 0;
+        let moveY = 0;
+        if (forward) { moveX += Math.cos(player.angle); moveY += Math.sin(player.angle); }
+        if (backward) { moveX -= Math.cos(player.angle); moveY -= Math.sin(player.angle); }
+        if (left) { moveX += Math.cos(player.angle - Math.PI / 2); moveY += Math.sin(player.angle - Math.PI / 2); }
+        if (right) { moveX += Math.cos(player.angle + Math.PI / 2); moveY += Math.sin(player.angle + Math.PI / 2); }
+        const magnitude = Math.hypot(moveX, moveY);
+        if (magnitude) {
+          bobPhase += dt * (sprinting || sliding ? 12 : crouching ? 5 : 8);
+          bobAmount += ((sprinting || sliding ? 0.008 : crouching ? 0.002 : 0.004) - bobAmount) * Math.min(1, dt * 7);
+          const distanceMoved = moveSpeed * dt / magnitude;
+          const nextX = player.x + moveX * distanceMoved;
+          const nextY = player.y + moveY * distanceMoved;
+          if (canStand(nextX, player.y)) player.x = nextX;
+          if (canStand(player.x, nextY)) player.y = nextY;
+          if ((sprintingNow || sliding) && noiseCooldown <= 0) {
+            emitNoise();
+            noiseCooldown = 1.25;
+          }
+        } else {
+          bobAmount += (0 - bobAmount) * Math.min(1, dt * 5);
+        }
+
+        if (flashlight && battery > 0) {
+          battery = Math.max(0, battery - dt * 0.6);
+          if (battery === 0) {
+            flashlight = false;
+            notify("The flashlight dies.", 3);
+            beep(75, 0.45, 0.08);
+          }
+        }
+        batteryFill.style.background = battery < 20 ? "#cf7154" : "#eadb9d";
+        updateMeters();
+
+        const target = getInteractable();
+        if (target) {
+          const prompts = {
+            key: "E  ·  Pick up brass key",
+            medkit: "E  ·  Use first-aid kit",
+            door: keyItems > 0 ? "E  ·  Unlock door" : "Locked  ·  Find a key",
+            exit: "E  ·  Leave this level"
+          };
+          prompt.textContent = prompts[target.type];
+          prompt.classList.add("visible");
+        } else {
+          prompt.classList.remove("visible");
+        }
+
+        for (const monster of monsters) {
+          monster.anim += dt;
+          monster.lastPath -= dt;
+          monster.damageTimer = Math.max(0, monster.damageTimer - dt);
+          const species = monsterTypes[monster.type];
+          const monsterDistance = distance(player, monster);
+          const lightBoost = flashlight && battery > 0 ? species.lightResponse : 0;
+          const canSeePlayer = monsterDistance < species.sight + lightBoost &&
+            (elapsed > 9 || monsterDistance < 3.8) && lineOfSight(monster, player);
+          const canHearPlayer = noiseTimer > 0 &&
+            distance(monster, noiseOrigin) < species.hearing * (crouching ? 0.35 : 1);
+          if (canSeePlayer) {
+            monster.active = true;
+            monster.target = { x: player.x, y: player.y, ttl: 3.5 };
+          } else if (canHearPlayer) {
+            monster.active = true;
+            monster.target = { x: noiseOrigin.x, y: noiseOrigin.y, ttl: 4.5 };
+          } else if (monster.target) {
+            monster.target.ttl -= dt;
+            if (monster.target.ttl <= 0) monster.target = null;
+          }
+
+          if (monster.active && monster.target && monster.lastPath <= 0) {
+            nextMonsterStep(monster, monster.target);
+            monster.lastPath = canSeePlayer ? 0.22 : 0.42;
+          }
+          if (monster.pathTarget) {
+            const dx = monster.pathTarget.x - monster.x;
+            const dy = monster.pathTarget.y - monster.y;
+            const pathDistance = Math.hypot(dx, dy);
+            if (pathDistance < 0.08) {
+              monster.pathTarget = null;
+            } else {
+              const chaseSpeed = species.speed * (lightBoost > 0 ? 1.28 : 1);
+              const stride = Math.min(pathDistance, chaseSpeed * dt);
+              const nextX = monster.x + dx / pathDistance * stride;
+              const nextY = monster.y + dy / pathDistance * stride;
+              if (!wallAt(nextX, monster.y)) monster.x = nextX;
+              if (!wallAt(monster.x, nextY)) monster.y = nextY;
+            }
+          }
+
+          if (monster.active && monsterDistance < 2.5) triggerScare();
+          if (monster.active && monsterDistance < 0.72 && monster.damageTimer <= 0) {
+            health = Math.max(0, health - species.damage);
+            monster.damageTimer = 1.1;
+            triggerScare();
+            notify(`The ${species.name.toLowerCase()} hit you.`);
+            beep(70, 0.25, 0.15);
+            if (health <= 0) {
+              finish(false);
+              return;
+            }
+          }
+          heartbeatTimer -= dt;
+          if (monster.active && monsterDistance < 5 && heartbeatTimer <= 0) {
+            beep(58 + Math.max(0, 5 - monsterDistance) * 3, 0.22, 0.09);
+            heartbeatTimer = Math.max(0.38, monsterDistance * 0.27);
+          }
+        }
+      }
+
+      function frame(now) {
+        if (!running) return;
+        const dt = Math.min(0.05, Math.max(0, (now - lastTime) / 1000));
+        lastTime = now;
+        update(dt);
+        renderWorld(now);
+        if (running) requestAnimationFrame(frame);
+      }
+
+      startButton.addEventListener("click", () => {
+        if (ending) loadLevel(currentLevel);
+        startGame();
+      });
+      document.querySelector("#levelSelectButton").addEventListener("click", () => {
+        buildLevelSelect();
+        levelSelectPanel.classList.remove("hidden");
+      });
+      document.querySelector("#closeLevelSelect").addEventListener("click", () => {
+        levelSelectPanel.classList.add("hidden");
+      });
+
+      document.addEventListener("keydown", (event) => {
+        keys.add(event.code);
+        if (["Space", "Tab", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(event.code)) event.preventDefault();
+        if (!running || event.repeat) return;
+        if (event.code === "Escape") {
+          if (inventoryOpen) toggleInventory();
+          else togglePause();
+          return;
+        }
+        if (event.code === "Tab") {
+          toggleInventory();
+          return;
+        }
+        if (paused || inventoryOpen) return;
+        if (event.code === "KeyE") interact();
+        if (event.code === "Space" && jumpHeight === 0 && jumpVelocity === 0 &&
+            !keys.has("ControlLeft") && !keys.has("ControlRight") && slideTimer === 0) {
+          jumpVelocity = 4.8;
+          stamina = Math.max(0, stamina - 8);
+          emitNoise();
+          updateMeters();
+        }
+        if (event.code === "KeyF") toggleFlashlight();
+        if (event.code === "KeyR") reloadBattery();
+        if (event.code === "KeyM") minimapWrap.classList.toggle("minimap-hidden");
+        if (event.code === "KeyC") {
+          const moving = keys.has("KeyW") || keys.has("KeyA") || keys.has("KeyS") || keys.has("KeyD") ||
+            keys.has("ArrowUp") || keys.has("ArrowDown") || keys.has("ArrowLeft") || keys.has("ArrowRight") ||
+            held.has("forward") || held.has("left") || held.has("back") || held.has("right");
+          const sprinting = keys.has("ShiftLeft") || keys.has("ShiftRight") || held.has("run");
+          if (moving && sprinting && !keys.has("ControlLeft") && !keys.has("ControlRight")) {
+            slideTimer = 0.72;
+            crouchToggled = false;
+            jumpVelocity = 0;
+            jumpHeight = 0;
+          } else {
+            crouchToggled = !crouchToggled;
+          }
+        }
+      });
+
+      document.addEventListener("keyup", (event) => keys.delete(event.code));
+      window.addEventListener("blur", () => keys.clear());
+      window.addEventListener("pagehide", () => { if (running) writeSave(); });
+      document.addEventListener("visibilitychange", () => {
+        if (document.visibilityState === "hidden" && running) writeSave();
+      });
+      canvas.addEventListener("click", () => {
+        if (running && !paused && !inventoryOpen) requestLookLock();
+      });
+      canvas.addEventListener("mousedown", (event) => {
+        if (event.button === 0) useSelectedItem();
+      });
+      document.addEventListener("mousemove", (event) => {
+        if (running && document.pointerLockElement === canvas) {
+          yawTarget += event.movementX * 0.0019;
+          pitchTarget = Math.max(-maxLookPitch, Math.min(maxLookPitch, pitchTarget - event.movementY * 0.0026));
+        }
+      });
+      canvas.addEventListener("mousemove", (event) => {
+        if (!running || document.pointerLockElement === canvas) return;
+        if (lastMouseX !== null) {
+          yawTarget += (event.clientX - lastMouseX) * 0.004;
+          pitchTarget = Math.max(-maxLookPitch, Math.min(maxLookPitch, pitchTarget - (event.clientY - lastMouseY) * 0.004));
+        }
+        lastMouseX = event.clientX;
+        lastMouseY = event.clientY;
+      });
+      canvas.addEventListener("mouseleave", () => { lastMouseX = null; lastMouseY = null; });
+
+      inventoryItems.forEach((item) => {
+        item.addEventListener("click", () => {
+          selectedItem = item.dataset.item;
+          updateInventoryUI();
+        });
+      });
+      document.querySelector("#closeInventory").addEventListener("click", toggleInventory);
+      document.querySelector("#resumeButton").addEventListener("click", togglePause);
+      document.querySelector("#menuButton").addEventListener("click", showMainMenu);
+      document.querySelector("#restartButton").addEventListener("click", () => {
+        resetGame();
+      });
+
+      document.querySelectorAll(".touch-button").forEach((button) => {
+        const action = button.dataset.action;
+        const press = (event) => {
+          event.preventDefault();
+          held.add(action);
+          if (action === "interact") interact();
+          if (action === "light") toggleFlashlight();
+          if (action === "item") useSelectedItem();
+          if (action === "crouch") {
+            crouchToggled = !crouchToggled;
+            held.delete(action);
+          }
+          if (action === "jump" && jumpHeight === 0 && jumpVelocity === 0) {
+            jumpVelocity = 4.8;
+            stamina = Math.max(0, stamina - 8);
+            emitNoise();
+            updateMeters();
+          }
+        };
+        const release = (event) => {
+          event.preventDefault();
+          held.delete(action);
+        };
+        button.addEventListener("pointerdown", press);
+        button.addEventListener("pointerup", release);
+        button.addEventListener("pointercancel", release);
+        button.addEventListener("pointerleave", release);
+      });
+
+      canvas.addEventListener("touchstart", (event) => {
+        if (event.touches.length) touchLook = { x: event.touches[0].clientX, y: event.touches[0].clientY };
+      }, { passive: true });
+      canvas.addEventListener("touchmove", (event) => {
+        if (!touchLook || !event.touches.length) return;
+        const x = event.touches[0].clientX;
+        const y = event.touches[0].clientY;
+        yawTarget += (x - touchLook.x) * 0.0055;
+        pitchTarget = Math.max(-maxLookPitch, Math.min(maxLookPitch, pitchTarget - (y - touchLook.y) * 0.005));
+        touchLook = { x, y };
+      }, { passive: true });
+      canvas.addEventListener("touchend", () => { touchLook = null; });
+
+      window.addEventListener("contextmenu", (event) => event.preventDefault());
+      readSave();
+      createMonsterSprites();
+      loadLevel(currentLevel);
+      buildLevelSelect();
+      startButton.textContent = `Continue · Level ${currentLevel + 1}`;
+      updateInventoryUI();
+      renderWorld(0);
+    })();
+  </script>
+</body>
+</html>
